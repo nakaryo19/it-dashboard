@@ -17,33 +17,30 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 開発フェーズ
 
-AI 層は3段階で追加する。**フェーズを先取りしないこと。**
+AI 層は3段階で計画している。**フェーズを先取りしないこと。**
 
-1. **Phase A（現在着手中）**: セマンティック検索。埋め込み生成 + pgvector 検索 + Python サービスの AWS 構築まで。生成 AI（LLM）呼び出しは含めない。
-2. **Phase B（PhaseA運用後に検討）**: 出典付き RAG チャット、およびコストログ・上限ガードレール。
-3. **Phase C（任意）**: 記事取得の自動化と日次 AI ダイジェスト。着手判断は Phase B 完了時に行う。
+1. **Phase A（完了・ローカル専用）**: セマンティック検索。埋め込み生成 + pgvector 検索 + Python サービス。生成 AI（LLM）呼び出しは含めない。AWS への公開は 2026-12-08 に見送った。
+2. **Phase B（保留）**: 出典付き RAG チャット、およびコストログ・上限ガードレール。LLM の利用料が発生するため着手しない。
+3. **Phase C（保留）**: 記事取得の自動化と日次 AI ダイジェスト。
 
 ## 制約（重要）
 
-- **運用コストは月1,000円以内。** Phase A は月100円以内。新しい AWS リソースやマネージドサービスを追加する際は、必ず無料枠・従量課金を確認すること。
-- **NAT Gateway を作らない。** 月約4,500円が発生し予算が破綻する。Neon はパブリックエンドポイントのため **Lambda を VPC に配置する必要はない**。
-- **常駐サービスを使わない。** Fargate 常駐等は不採用。実行基盤は Lambda（コンテナイメージ）+ Function URL とする。
-- **API Gateway を使わない。** Lambda Function URL で足りる。
-- **CloudWatch Logs の保持期間は必ず設定する**（7日）。デフォルトの無期限はコスト要因になる。
-- **OpenAI の使用量上限を設定した状態で開発する。** 実装ミスによる課金事故を防ぐ。
+- **課金が発生するクラウドリソースやサービスを追加しない。** 少額でも不可。AWS は使わない。
+- **セマンティック検索はローカル専用。** 本番（Vercel）に `AI_SERVICE_URL` / `AI_SERVICE_API_KEY` を設定しない。未設定の環境では検索 UI を表示しない。
+- **OpenAI の使用量上限を設定した状態で開発する。** ローカルの検索と埋め込み生成は OpenAI を呼ぶ。
 - **記事本文の全文スクレイピングを行わない。** 本文取得は Qiita API v2 の `body` など、規約上許容される範囲に限定する。Zenn は RSS の要約まで。
+- 将来 AWS を再検討する場合も、NAT Gateway・API Gateway・常駐サービス・Lambda の VPC 配置は使わず、ログ保持期間は7日にする（`scripts/check-constraints.mjs` で検査）。
 
 ## アーキテクチャ
 
 ```
-[Vercel] Next.js 16 (App Router) ──> [AWS] Lambda Function URL ──> FastAPI (Python 3.12)
-    │                                                                    │
-    └────────── Prisma ──────────> [Neon PostgreSQL + pgvector] <── psycopg
+本番:     [Vercel] Next.js 16 (App Router) ── Prisma ──> [Neon PostgreSQL + pgvector]
+
+ローカル: Next.js ──> FastAPI (ai-service / Python 3.12) ── psycopg ──> Neon
 ```
 
 - AI 処理（埋め込み生成・ベクトル検索）は `ai-service/`（Python / FastAPI）に分離する。既存の TypeScript コードベースに AI ロジックを混ぜない。
-- インフラは `infra/`（Terraform）で管理する。手動でリソースを作らない。
-- **AI サービスの API キーをクライアントに露出させない。** ブラウザからは必ず Next.js の API Route を経由させる。
+- **AI サービスの API キーをクライアントに露出させない。** ai-service はサーバー側（Server Component / API Route）からのみ呼ぶ。
 
 ## Prisma と pgvector
 
@@ -77,4 +74,4 @@ npm run test:e2e       # Playwright（E2E）
 - コミット前に `npm run lint` と `npm test` を通すこと。
 - ユニットテストは Jest + ts-jest、E2E は Playwright。テストは `__tests__/` および `e2e/` に配置する。
 - Python サービスのテストは pytest。OpenAI API 呼び出しはモックすること（実 API をテストから叩かない）。
-- Lambda のコンテナイメージを肥大化させないため、`ai-service/` に重量級ライブラリ（pandas 等）を追加しない。
+- `ai-service/` の依存は最小限に保ち、重量級ライブラリ（pandas 等）を追加しない。

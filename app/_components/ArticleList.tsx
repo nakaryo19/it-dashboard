@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import type { Article } from "@/app/generated/prisma/browser";
 import ArticleCard from "./ArticleCard";
 
@@ -11,9 +11,12 @@ interface Props {
 export default function ArticleList({ initialArticles }: Props) {
   const [articles, setArticles] = useState<Article[]>(initialArticles);
 
-  useEffect(() => {
+  // サーバーから新しい一覧が届いたら（フィルタ・検索・再取得）差し替える
+  const [prevInitial, setPrevInitial] = useState(initialArticles);
+  if (initialArticles !== prevInitial) {
+    setPrevInitial(initialArticles);
     setArticles(initialArticles);
-  }, [initialArticles]);
+  }
 
   const toggleRead = useCallback(async (id: string) => {
     // Optimistic update

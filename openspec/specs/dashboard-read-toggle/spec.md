@@ -1,4 +1,9 @@
-## ADDED Requirements
+# dashboard-read-toggle Specification
+
+## Purpose
+記事タイトルのクリックによる既読化の画面上の振る舞いを定義する。楽観的更新の反映と、API が失敗した場合の取り消しも対象とする。
+
+## Requirements
 
 ### Requirement: 記事タイトルクリックで未読記事が既読状態になる
 未読の記事タイトルリンクをクリックすると、システムは `PATCH /api/articles/{id}/read` を呼び出し、楽観的にカードの表示を既読スタイルに更新しなければならない（SHALL）。

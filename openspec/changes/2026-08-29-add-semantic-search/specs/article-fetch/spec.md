@@ -13,7 +13,7 @@
 - **WHEN** Zenn ソースのスクレイピングが実行される
 - **THEN** RSS フィードから最新記事のタイトル・URL・公開日・タグが取得される
 
-#### Scenario: Qiita API 取得（本文を含む）
+#### Scenario: Qiita API 取得
 - **WHEN** Qiita ソースのスクレイピングが実行される
 - **THEN** Qiita API v2 から最新記事のタイトル・URL・公開日・タグに加えて記事本文が取得され、`bodyText` に保存される
 

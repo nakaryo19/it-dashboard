@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 /**
  * 検索ボックス。入力値は URL の `q` と同期する。
@@ -13,10 +13,13 @@ export default function SearchBox() {
   const q = searchParams.get("q") ?? "";
   const [value, setValue] = useState(q);
 
-  // 戻る/進む・フィルタ操作などで URL が変わったら入力欄も追従させる
-  useEffect(() => {
+  // 戻る/進む・フィルタ操作などで URL が変わったら入力欄も追従させる。
+  // effect ではなくレンダー中に調整し、古い値が一瞬描画されるのを避ける。
+  const [prevQ, setPrevQ] = useState(q);
+  if (q !== prevQ) {
+    setPrevQ(q);
     setValue(q);
-  }, [q]);
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

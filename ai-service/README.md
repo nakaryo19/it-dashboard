@@ -1,7 +1,7 @@
 # ai-service
 
 it-dashboard の AI 層（埋め込み生成・ベクトル検索）。Python 3.12 / FastAPI。
-本番は AWS Lambda（コンテナイメージ）+ Function URL で動かす。
+**ローカル専用。** AWS Lambda での公開は課金回避のため見送った（2026-12-08）。
 
 ## セットアップ
 
@@ -18,7 +18,7 @@ uv sync
 | `OPENAI_API_KEY` | OpenAI Embeddings API |
 | `EMBEDDING_MODEL` | 既定 `text-embedding-3-small` |
 | `AI_SERVICE_API_KEY` | Next.js からの呼び出しを認証する共有キー。**未設定だと `/embed` `/search` は 500** |
-| `ALLOWED_ORIGINS` | CORS 許可オリジン（カンマ区切り）。既定 `http://localhost:3000`、本番は Vercel のドメイン |
+| `ALLOWED_ORIGINS` | CORS 許可オリジン（カンマ区切り）。既定 `http://localhost:3000` |
 | `SEARCH_TOP_K` | 検索の既定件数（既定 20） |
 | `SEARCH_MIN_SIMILARITY` | 類似度カットオフ（既定 0.30） |
 
@@ -36,12 +36,11 @@ uv run python scripts/search_cli.py "検索したい内容" # 検索の目視確
 
 | Method | Path | 認証 | 説明 |
 |---|---|---|---|
-| GET | `/health` | 不要 | ヘルスチェック（Lambda の疎通確認用） |
+| GET | `/health` | 不要 | ヘルスチェック |
 | POST | `/embed` | 要 | `embedding IS NULL` の記事を埋め込む。`{"limit": N}` で件数制限 |
 | POST | `/search` | 要 | `{"query": "...", "top_k": 20, "min_similarity": 0.3}` → 記事 ID とスコア |
 
-認証は `X-API-Key` ヘッダー。Lambda Function URL は認証なしで公開されるため、
-アプリ側で共有キーを検証する（キー未設定なら素通しさせずに 500 を返す）。
+認証は `X-API-Key` ヘッダー。キー未設定なら素通しさせずに 500 を返す。
 
 ## 類似度のカットオフ
 

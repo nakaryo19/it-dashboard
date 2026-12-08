@@ -1,3 +1,11 @@
+## 決定の変更（2026-12-08）: AWS への公開を見送る
+
+少額でも課金が発生する構成は採らないと判断した（ECR のイメージ保管は無料期間後に課金され、公開 URL へのアクセスは無料枠を超えると課金される）。本 change は **セマンティック検索をローカル専用**として完了する。
+
+- Lambda / Function URL / ECR / SSM / CloudWatch / Terraform は構築しない
+- 接続先が未設定の環境（本番）では検索 UI を表示しない
+- 以下の本文にある AWS 構成は、当時の計画の記録として残す
+
 ## Context
 
 既存の Next.js (App Router) + Neon PostgreSQL + Prisma + Vercel 構成に、AI 層を追加する。本 change はその第1段（Phase A）として、埋め込み生成とセマンティック検索のみを対象とする。

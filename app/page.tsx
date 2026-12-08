@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { buildWhere, findArticlesInOrder } from "@/lib/articles";
-import { AiServiceError, searchArticleIds } from "@/lib/ai-service";
+import {
+  AiServiceError,
+  isSearchEnabled,
+  searchArticleIds,
+} from "@/lib/ai-service";
 import ScrapeButton from "./_components/ScrapeButton";
 import FilterBar from "./_components/FilterBar";
 import SearchBox from "./_components/SearchBox";
@@ -16,7 +20,8 @@ export default async function Home({
   const { source, status, q } = await searchParams;
   const sourceStr = typeof source === "string" ? source : undefined;
   const statusStr = typeof status === "string" ? status : undefined;
-  const query = typeof q === "string" ? q.trim() : "";
+  const searchEnabled = isSearchEnabled();
+  const query = searchEnabled && typeof q === "string" ? q.trim() : "";
 
   const filter = { source: sourceStr, status: statusStr };
 
@@ -68,11 +73,13 @@ export default async function Home({
         </div>
 
         {/* Search */}
-        <div className="mb-6">
-          <Suspense fallback={<div className="h-16" />}>
-            <SearchBox />
-          </Suspense>
-        </div>
+        {searchEnabled && (
+          <div className="mb-6">
+            <Suspense fallback={<div className="h-16" />}>
+              <SearchBox />
+            </Suspense>
+          </div>
+        )}
 
         {/* Filters */}
         <div className="mb-6">

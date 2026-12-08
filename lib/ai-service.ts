@@ -1,5 +1,5 @@
 /**
- * ai-service（Lambda / FastAPI）への呼び出し。
+ * ai-service（FastAPI）への呼び出し。現状はローカル実行のみで、公開環境には配置していない。
  *
  * このモジュールはサーバー側でのみ使う。AI_SERVICE_API_KEY をクライアントに
  * 渡さないため、ブラウザからは必ず Next.js の API Route / Server Component を経由させる。
@@ -20,6 +20,14 @@ export class AiServiceError extends Error {
 
 /** AI サービスが落ちても記事一覧の表示を止めないよう、短めに切る。 */
 const TIMEOUT_MS = 10_000;
+
+/**
+ * 接続先がそろっている環境でだけ検索を提供する。
+ * 未設定の環境（本番）では検索 UI を出さない。
+ */
+export function isSearchEnabled(): boolean {
+  return Boolean(process.env.AI_SERVICE_URL && process.env.AI_SERVICE_API_KEY);
+}
 
 export async function searchArticleIds(query: string): Promise<SearchHit[]> {
   const baseUrl = process.env.AI_SERVICE_URL;

@@ -23,7 +23,7 @@
 
 #### Scenario: Hacker News API 取得
 - **WHEN** HN Firebase API から Top Stories の上位記事が取得される
-- **THEN** タイトル・URL・スコアが保存され、`bodyText` は NULL のままとなる
+- **THEN** タイトル・URL が保存され、`bodyText` は NULL のままとなる
 
 #### Scenario: 本文取得に失敗しても記事保存は継続する
 - **WHEN** Qiita 記事の本文が空、または想定外の形式で返される

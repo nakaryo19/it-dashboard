@@ -1,11 +1,12 @@
 ## 0. 事前準備
 
-- [ ] 0.1 OpenAI アカウントで API キーを発行する
-- [ ] 0.2 **OpenAI の Usage limits で月 $5 の上限を設定する**（課金事故防止・必須）
+- [x] 0.1 OpenAI アカウントで API キーを発行する
+- [x] 0.2 **OpenAI の Usage limits で月 $5 の上限を設定する**（課金事故防止・必須）
+  - 2026-12-08 本人確認: 月 $5 の上限を設定済み
 - [x] 0.3 Neon ダッシュボードで pgvector 拡張が利用可能なことを確認する
-- [ ] 0.4 Neon の **pooled 接続文字列**を控える（Lambda から使用）
-- [ ] 0.5 AWS アカウントを準備し、Terraform 実行用の IAM ユーザー/認証情報を用意する
-- [ ] 0.6 `CLAUDE.md` / `AGENTS.md` に AI 層の開発方針を追記する
+- 0.4（見送り）Neon の pooled 接続文字列を控える（Lambda から使用）
+- 0.5（見送り）AWS アカウントと Terraform 実行用の認証情報を用意する
+- [x] 0.6 `CLAUDE.md` / `AGENTS.md` に AI 層の開発方針を追記する
 
 ## 1. データモデル拡張（Week 1）
 
@@ -70,29 +71,31 @@
 
 ## 6. インフラ構築（Week 3）
 
-- [ ] 6.1 `ai-service/Dockerfile` を作成する（AWS Lambda Python ベースイメージ、依存最小）
-- [ ] 6.2 `infra/` ディレクトリを作成し Terraform プロジェクトを初期化する
-- [ ] 6.3 ECR リポジトリを定義する
-- [ ] 6.4 Lambda（コンテナイメージ、メモリ 512MB）を定義する
-- [ ] 6.5 **Lambda Function URL** を定義する（API Gateway は使わない）
-- [ ] 6.6 SSM Parameter Store（SecureString）で OpenAI キー・DB 接続文字列を管理する
-- [ ] 6.7 IAM ロールを最小権限で定義する（SSM 読み取り・CloudWatch Logs 書き込みのみ）
-- [ ] 6.8 CloudWatch Logs のロググループを定義し、**保持期間を7日**に設定する
-- [ ] 6.9 **VPC 設定を行わない**ことを確認する（NAT Gateway 課金の回避）
-- [ ] 6.10 `terraform apply` を実行しデプロイする
-- [ ] 6.11 Function URL に対して `/health` と `/search` の疎通確認を行う
-- [ ] 6.12 コールドスタート時間を計測し、10秒を超える場合は依存・メモリを見直す
+2026-12-08 に見送り（課金回避。design.md 参照）。
+
+- 6.1（見送り）`ai-service/Dockerfile` を作成する（AWS Lambda Python ベースイメージ、依存最小）
+- 6.2（見送り）`infra/` ディレクトリを作成し Terraform プロジェクトを初期化する
+- 6.3（見送り）ECR リポジトリを定義する
+- 6.4（見送り）Lambda（コンテナイメージ、メモリ 512MB）を定義する
+- 6.5（見送り）**Lambda Function URL** を定義する（API Gateway は使わない）
+- 6.6（見送り）SSM Parameter Store（SecureString）で OpenAI キー・DB 接続文字列を管理する
+- 6.7（見送り）IAM ロールを最小権限で定義する（SSM 読み取り・CloudWatch Logs 書き込みのみ）
+- 6.8（見送り）CloudWatch Logs のロググループを定義し、**保持期間を7日**に設定する
+- 6.9（見送り）**VPC 設定を行わない**ことを確認する（NAT Gateway 課金の回避）
+- 6.10（見送り）`terraform apply` を実行しデプロイする
+- 6.11（見送り）Function URL に対して `/health` と `/search` の疎通確認を行う
+- 6.12（見送り）コールドスタート時間を計測し、10秒を超える場合は依存・メモリを見直す
 
 ## 7. 本番接続と仕上げ（Week 4）
 
-- [ ] 7.1 Vercel の環境変数に `AI_SERVICE_URL` / `AI_SERVICE_API_KEY` を設定する
-- [ ] 7.2 本番デプロイし、検索が動作することを確認する
-- [ ] 7.3 AWS のコスト実績を確認する（想定: 月100円以内）
-- [ ] 7.4 `README.md` を更新する（アーキテクチャ構成、AI 層の説明、セットアップ手順）
-- [ ] 7.5 `infra/README.md` に Terraform の実行手順を記載する
-- [ ] 7.6 技術選定の判断理由を `docs/` にメモとして残す（職務経歴書への転記用）
-- [ ] 7.7 Zenn 記事を1本執筆・公開する
+- 7.1（見送り）Vercel の環境変数に `AI_SERVICE_URL` / `AI_SERVICE_API_KEY` を設定する
+- 7.2（見送り）本番デプロイし、検索が動作することを確認する
+- 7.3（見送り）AWS のコスト実績を確認する（想定: 月100円以内）
+- [x] 7.4 `README.md` を更新する（アーキテクチャ構成、AI 層の説明、セットアップ手順）
+- 7.5（見送り）`infra/README.md` に Terraform の実行手順を記載する
+- 7.6（範囲外・任意の個人作業）技術選定の判断理由を `docs/` にメモとして残す（職務経歴書への転記用）
+- 7.7（範囲外・任意の個人作業）Zenn 記事を1本執筆・公開する
   - 案: 「Neon の pgvector と Prisma で既存 Next.js アプリにセマンティック検索を足す」
   - Prisma が vector 型を扱えない件の回避策を含める
-- [ ] 7.8 ポートフォリオサイトの Works を更新する
-- [ ] 7.9 change を `openspec/changes/archive/` に移動し、`openspec/specs/` を更新する
+- 7.8（範囲外・任意の個人作業）ポートフォリオサイトの Works を更新する
+- [x] 7.9 change を `openspec/changes/archive/` に移動し、`openspec/specs/` を更新する

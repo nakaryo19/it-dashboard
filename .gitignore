@@ -43,8 +43,9 @@ next-env.d.ts
 
 /app/generated/prisma
 
-# Claude Code
-.claude/
+# Claude Code（skills / hooks / settings.json は共有し、個人設定だけ除外する）
+.claude/settings.local.json
+.claude/worktrees/
 
 # article
 /article

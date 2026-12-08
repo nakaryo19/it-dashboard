@@ -1,4 +1,9 @@
-## ADDED Requirements
+# dashboard-filter Specification
+
+## Purpose
+フィルターバーの操作が URL と表示に反映されることを定義する。ソースと状態の2種類のフィルターについて、選択中のボタンの見た目も対象とする。
+
+## Requirements
 
 ### Requirement: ソースフィルターがURLクエリパラメータを更新する
 ソースフィルターボタンをクリックすると、システムは URL の `source` クエリパラメータを更新し、選択されたフィルターボタンをアクティブ状態（青背景）で表示しなければならない（SHALL）。

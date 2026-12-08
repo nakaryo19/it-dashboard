@@ -61,6 +61,13 @@ npm run test:coverage  # カバレッジ付きテスト
 npm run test:e2e       # Playwright（E2E）
 ```
 
+## ハーネス（自動検査）
+
+- `openspec` は devDependency で版を固定している。ターミナルからは `npx openspec ...` で実行する。
+- `.claude/settings.json` で権限と hook を定義している。編集後は ESLint と制約チェック、作業終了時は変更範囲の型チェック・テストが走る。
+- 機械的に判定できる制約は `scripts/check-constraints.mjs` に追加し、`__tests__/harness/` にテストを書く。検査を緩めて通すのではなく、違反側を直すこと。
+- CI（`.github/workflows/ci.yml`）で同じ検査を実行する。
+
 ## コーディング規約
 
 - コミット前に `npm run lint` と `npm test` を通すこと。

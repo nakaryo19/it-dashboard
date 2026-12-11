@@ -89,6 +89,14 @@ export default function ArticleCard({ article, onToggleRead, onToggleFavorite }:
       >
         {article.title}
       </a>
+      {article.sourceType === "GITHUB_TRENDING" && article.bodyText && (
+        <p
+          data-testid="article-description"
+          className="line-clamp-2 text-xs leading-relaxed text-zinc-500"
+        >
+          {article.bodyText}
+        </p>
+      )}
       {article.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {article.tags.slice(0, 5).map((tag) => (

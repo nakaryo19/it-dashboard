@@ -123,4 +123,55 @@ describe("scrapeGitHubTrending", () => {
       "GitHub Trending error: 503"
     );
   });
+
+  describe("説明文の取得", () => {
+    const HTML_WITH_DESC = `
+<html><body>
+  <article class="Box-row">
+    <h2 class="h3"><a href="/a/with-desc">a / with-desc</a></h2>
+    <p class="col-9 color-fg-muted my-1 pr-4">
+      The <g-emoji>🚀</g-emoji> React &amp; Vue   toolkit &lt;fast&gt; &#39;ok&#39; &#x41;
+      next line
+    </p>
+  </article>
+  <article class="Box-row">
+    <h2 class="h3"><a href="/b/no-desc">b / no-desc</a></h2>
+  </article>
+  <article class="Box-row">
+    <h2 class="h3"><a href="/c/empty-desc">c / empty-desc</a></h2>
+    <p class="col-9 color-fg-muted my-1 pr-4">
+    </p>
+  </article>
+</body></html>`;
+
+    test("説明文が bodyText に入り、タグ除去・エンティティのデコード・空白の正規化が行われる", async () => {
+      mockFetchHtml(HTML_WITH_DESC);
+
+      const articles = await scrapeGitHubTrending();
+      const a = articles.find((x) => x.url.endsWith("/a/with-desc"));
+
+      expect(a!.bodyText).toBe(
+        "The 🚀 React & Vue toolkit <fast> 'ok' A next line"
+      );
+    });
+
+    test("説明文がないリポジトリの bodyText は undefined", async () => {
+      mockFetchHtml(HTML_WITH_DESC);
+
+      const articles = await scrapeGitHubTrending();
+      const b = articles.find((x) => x.url.endsWith("/b/no-desc"));
+
+      expect(b).toBeDefined();
+      expect(b!.bodyText).toBeUndefined();
+    });
+
+    test("説明文が空になるリポジトリの bodyText は undefined", async () => {
+      mockFetchHtml(HTML_WITH_DESC);
+
+      const articles = await scrapeGitHubTrending();
+      const c = articles.find((x) => x.url.endsWith("/c/empty-desc"));
+
+      expect(c!.bodyText).toBeUndefined();
+    });
+  });
 });

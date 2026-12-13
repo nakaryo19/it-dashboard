@@ -102,6 +102,7 @@ describe("GET /api/search", () => {
 
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { sourceType: "ZENN", id: { in: ["a1"] } },
+      omit: { bodyText: true },
     });
   });
 
@@ -114,6 +115,7 @@ describe("GET /api/search", () => {
 
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { isFavorite: true, id: { in: ["a2"] } },
+      omit: { bodyText: true },
     });
   });
 

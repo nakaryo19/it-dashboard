@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { buildWhere } from "@/lib/articles";
+import { buildWhere, findListArticles } from "@/lib/articles";
 import { toGenre } from "@/lib/genres";
 
 export async function GET(request: NextRequest) {
@@ -12,7 +11,7 @@ export async function GET(request: NextRequest) {
     genre: genre === null ? undefined : toGenre(genre),
   });
 
-  const articles = await prisma.article.findMany({
+  const articles = await findListArticles({
     where,
     orderBy: { publishedAt: "desc" },
   });

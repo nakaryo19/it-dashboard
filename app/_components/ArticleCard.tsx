@@ -1,6 +1,7 @@
 "use client";
 
 import type { Article } from "@/app/generated/prisma/browser";
+import { hasDescription } from "@/lib/article-view";
 
 const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
   ZENN: { label: "Zenn", className: "bg-blue-100 text-blue-700" },
@@ -11,9 +12,6 @@ const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
   IPA: { label: "IPA", className: "bg-purple-100 text-purple-700" },
   CISA_KEV: { label: "CISA KEV", className: "bg-amber-100 text-amber-800" },
 };
-
-/** bodyText が短い説明文のソース。Qiita などの全文は一覧に出さない。 */
-const SOURCES_WITH_DESCRIPTION = new Set(["GITHUB_TRENDING", "CISA_KEV"]);
 
 interface Props {
   article: Article;
@@ -95,7 +93,7 @@ export default function ArticleCard({ article, onToggleRead, onToggleFavorite }:
       >
         {article.title}
       </a>
-      {SOURCES_WITH_DESCRIPTION.has(article.sourceType) && article.bodyText && (
+      {hasDescription(article.sourceType) && article.bodyText && (
         <p
           data-testid="article-description"
           className="line-clamp-2 text-xs leading-relaxed text-zinc-500"

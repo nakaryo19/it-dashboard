@@ -1,6 +1,9 @@
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
-import { buildWhere, findArticlesInOrder } from "@/lib/articles";
+import {
+  buildWhere,
+  findArticlesInOrder,
+  findListArticles,
+} from "@/lib/articles";
 import {
   AiServiceError,
   isSearchEnabled,
@@ -45,13 +48,13 @@ export default async function Home({
         err instanceof AiServiceError
           ? "検索サービスに接続できませんでした。記事一覧を表示しています。"
           : "検索中にエラーが発生しました。記事一覧を表示しています。";
-      articles = await prisma.article.findMany({
+      articles = await findListArticles({
         where: buildWhere(filter),
         orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
       });
     }
   } else {
-    articles = await prisma.article.findMany({
+    articles = await findListArticles({
       where: buildWhere(filter),
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     });

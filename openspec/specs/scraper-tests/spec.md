@@ -52,3 +52,14 @@
 #### Scenario: 異常系 - topstories 取得が失敗する
 - **WHEN** topstories エンドポイントが 500 ステータスを返すようモックする
 - **THEN** エラーがスローされる
+
+### Requirement: 脆弱性スクレイパーのユニットテスト
+JPCERT/CC・IPA・CISA KEV の各スクレイパーは、fetch をモックした環境でテストできなければならない（SHALL）。
+
+#### Scenario: 正常系
+- **WHEN** 各フィードの応答をモックしてスクレイパーを呼び出す
+- **THEN** `ScrapedArticle[]` が返り、`sourceType`・title・url・publishedAt が正しくマッピングされている
+
+#### Scenario: 異常系
+- **WHEN** fetch が HTTP エラーを返すようモックして呼び出す
+- **THEN** エラーがスローされる

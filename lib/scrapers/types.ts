@@ -2,7 +2,10 @@ export type SourceType =
   | "ZENN"
   | "QIITA"
   | "GITHUB_TRENDING"
-  | "HACKER_NEWS";
+  | "HACKER_NEWS"
+  | "JPCERT"
+  | "IPA"
+  | "CISA_KEV";
 
 export interface ScrapedArticle {
   sourceType: SourceType;

@@ -38,6 +38,13 @@ describe("ArticleCard の説明文表示", () => {
     expect(render({ bodyText: null })).not.toContain("article-description");
   });
 
+  test("CISA KEV は概要を表示し、バッジを出す", () => {
+    const html = render({ sourceType: "CISA_KEV", bodyText: "summary" });
+
+    expect(html).toContain("article-description");
+    expect(html).toContain("CISA KEV");
+  });
+
   test("Qiita は bodyText（全文）があっても表示しない", () => {
     const html = render({ sourceType: "QIITA", bodyText: "全文の本文" });
 

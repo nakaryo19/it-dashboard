@@ -4,25 +4,30 @@
  */
 import { prisma } from "@/lib/prisma";
 import type { SourceType } from "@/app/generated/prisma/enums";
+import { sourcesOf, type Genre } from "@/lib/genres";
 
-const VALID_SOURCES = new Set([
-  "ZENN",
-  "QIITA",
-  "GITHUB_TRENDING",
-  "HACKER_NEWS",
-]);
+const ALL_SOURCES: SourceType[] = [
+  ...sourcesOf("general"),
+  ...sourcesOf("vuln"),
+];
 
 export interface ArticleFilter {
   source?: string | null;
   status?: string | null;
+  /** 指定しなければジャンルで絞らない。 */
+  genre?: Genre;
 }
 
 /** 不正な値は無視して、指定された条件だけを where に積む。 */
-export function buildWhere({ source, status }: ArticleFilter) {
+export function buildWhere({ source, status, genre }: ArticleFilter) {
   const where: Record<string, unknown> = {};
 
-  if (source && VALID_SOURCES.has(source.toUpperCase())) {
-    where.sourceType = source.toUpperCase() as SourceType;
+  const allowed = genre ? sourcesOf(genre) : ALL_SOURCES;
+  const selected = allowed.find((s) => s === source?.toUpperCase());
+  if (selected) {
+    where.sourceType = selected;
+  } else if (genre) {
+    where.sourceType = { in: allowed };
   }
   if (status === "read") {
     where.isRead = true;

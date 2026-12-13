@@ -58,6 +58,34 @@ async function mockReadRoute(page: Page, isRead: boolean, status = 200) {
 
 test.describe("ダッシュボード", () => {
   // ──────────────────────────────────────────────────────────────────────────
+  // ジャンル切替
+  // ──────────────────────────────────────────────────────────────────────────
+  test.describe("ジャンル切替", () => {
+    test("脆弱性に切り替えるとソースの選択肢が変わり、戻せる", async ({ page }) => {
+      await page.goto("/");
+
+      await page.getByTestId("genre-filter-vuln").click();
+      await expect(page).toHaveURL(/genre=vuln/);
+      await expect(page.getByTestId("source-filter-CISA_KEV")).toBeVisible();
+      await expect(page.getByTestId("source-filter-ZENN")).toHaveCount(0);
+
+      await page.getByTestId("genre-filter-general").click();
+      await expect(page).not.toHaveURL(/genre=/);
+      await expect(page.getByTestId("source-filter-ZENN")).toBeVisible();
+    });
+
+    test("切り替えると source は解除され status は残る", async ({ page }) => {
+      await page.goto("/?source=ZENN&status=unread");
+
+      await page.getByTestId("genre-filter-vuln").click();
+
+      await expect(page).toHaveURL(/genre=vuln/);
+      await expect(page).toHaveURL(/status=unread/);
+      await expect(page).not.toHaveURL(/source=/);
+    });
+  });
+
+  // ──────────────────────────────────────────────────────────────────────────
   // 記事取得ボタン
   // ──────────────────────────────────────────────────────────────────────────
   test.describe("記事取得ボタン", () => {

@@ -34,6 +34,24 @@ describe("buildWhere", () => {
     expect(buildWhere({ status })).toEqual(expected);
   });
 
+  test("genre だけならそのジャンルの全ソースになる", () => {
+    expect(buildWhere({ genre: "vuln" })).toEqual({
+      sourceType: { in: ["JPCERT", "IPA", "CISA_KEV"] },
+    });
+  });
+
+  test("ジャンルに属する source は指定どおりになる", () => {
+    expect(buildWhere({ genre: "vuln", source: "cisa_kev" })).toEqual({
+      sourceType: "CISA_KEV",
+    });
+  });
+
+  test("ジャンルに属さない source は無視する", () => {
+    expect(buildWhere({ genre: "general", source: "IPA" })).toEqual({
+      sourceType: { in: ["ZENN", "QIITA", "GITHUB_TRENDING", "HACKER_NEWS"] },
+    });
+  });
+
   test("未知の status は無視する", () => {
     expect(buildWhere({ status: "archived" })).toEqual({});
   });

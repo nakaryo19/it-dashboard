@@ -2,14 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
-
-const SOURCES = [
-  { value: "", label: "すべて" },
-  { value: "ZENN", label: "Zenn" },
-  { value: "QIITA", label: "Qiita" },
-  { value: "GITHUB_TRENDING", label: "GitHub" },
-  { value: "HACKER_NEWS", label: "HN" },
-];
+import { GENRES, toGenre, DEFAULT_GENRE, type Genre } from "@/lib/genres";
 
 const STATUSES = [
   { value: "", label: "すべて" },
@@ -23,6 +16,21 @@ export default function FilterBar() {
   const searchParams = useSearchParams();
   const source = searchParams.get("source") ?? "";
   const status = searchParams.get("status") ?? "";
+
+  const genre = toGenre(searchParams.get("genre"));
+  const sources = [{ value: "", label: "すべて" }, ...GENRES[genre].sources];
+
+  const switchGenre = (next: Genre) => {
+    const params = new URLSearchParams(searchParams.toString());
+    // ソースはジャンルごとに異なるので解除する。状態と検索語は保つ。
+    params.delete("source");
+    if (next === DEFAULT_GENRE) {
+      params.delete("genre");
+    } else {
+      params.set("genre", next);
+    }
+    router.push(`?${params.toString()}`);
+  };
 
   const update = useCallback(
     (key: string, value: string) => {
@@ -39,10 +47,30 @@ export default function FilterBar() {
 
   return (
     <div className="flex flex-wrap gap-4">
+      <div className="flex w-full items-center gap-2">
+        <span className="text-xs font-medium text-zinc-500">ジャンル</span>
+        <div className="flex gap-1">
+          {(Object.keys(GENRES) as Genre[]).map((key) => (
+            <button
+              key={key}
+              onClick={() => switchGenre(key)}
+              data-testid={`genre-filter-${key}`}
+              aria-pressed={genre === key}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                genre === key
+                  ? "bg-blue-600 text-white"
+                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+              }`}
+            >
+              {GENRES[key].label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="flex items-center gap-2">
         <span className="text-xs font-medium text-zinc-500">ソース</span>
         <div className="flex gap-1">
-          {SOURCES.map((s) => (
+          {sources.map((s) => (
             <button
               key={s.value}
               onClick={() => update("source", s.value)}

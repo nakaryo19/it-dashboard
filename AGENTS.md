@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # プロジェクト概要
 
-**it-dashboard** は Zenn・Qiita・GitHub Trending・Hacker News の記事を一元管理する情報収集ダッシュボード。
+**it-dashboard** は Zenn・Qiita・GitHub Trending・Hacker News の記事と、JPCERT/CC・IPA・CISA KEV の脆弱性情報を一元管理する情報収集ダッシュボード。ソースとジャンルの対応は `lib/genres.ts` で定義する。
 
 - 開発は **openspec による仕様駆動**で進める。実装前に `openspec/changes/<change>/` の proposal・design・tasks・specs を確認すること。仕様判断に迷ったら該当 change のドキュメントを正本とする。
 - 実装完了した change は `openspec/changes/archive/` に移動し、`openspec/specs/` を更新する。

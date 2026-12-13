@@ -7,7 +7,13 @@ const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
   QIITA: { label: "Qiita", className: "bg-green-100 text-green-700" },
   GITHUB_TRENDING: { label: "GitHub", className: "bg-zinc-200 text-zinc-700" },
   HACKER_NEWS: { label: "HN", className: "bg-orange-100 text-orange-700" },
+  JPCERT: { label: "JPCERT/CC", className: "bg-red-100 text-red-700" },
+  IPA: { label: "IPA", className: "bg-purple-100 text-purple-700" },
+  CISA_KEV: { label: "CISA KEV", className: "bg-amber-100 text-amber-800" },
 };
+
+/** bodyText が短い説明文のソース。Qiita などの全文は一覧に出さない。 */
+const SOURCES_WITH_DESCRIPTION = new Set(["GITHUB_TRENDING", "CISA_KEV"]);
 
 interface Props {
   article: Article;
@@ -89,7 +95,7 @@ export default function ArticleCard({ article, onToggleRead, onToggleFavorite }:
       >
         {article.title}
       </a>
-      {article.sourceType === "GITHUB_TRENDING" && article.bodyText && (
+      {SOURCES_WITH_DESCRIPTION.has(article.sourceType) && article.bodyText && (
         <p
           data-testid="article-description"
           className="line-clamp-2 text-xs leading-relaxed text-zinc-500"

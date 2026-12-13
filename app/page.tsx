@@ -6,6 +6,7 @@ import {
   isSearchEnabled,
   searchArticleIds,
 } from "@/lib/ai-service";
+import { GENRES, toGenre } from "@/lib/genres";
 import ScrapeButton from "./_components/ScrapeButton";
 import FilterBar from "./_components/FilterBar";
 import SearchBox from "./_components/SearchBox";
@@ -17,13 +18,15 @@ export default async function Home({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { source, status, q } = await searchParams;
+  const { source, status, q, genre } = await searchParams;
   const sourceStr = typeof source === "string" ? source : undefined;
   const statusStr = typeof status === "string" ? status : undefined;
   const searchEnabled = isSearchEnabled();
   const query = searchEnabled && typeof q === "string" ? q.trim() : "";
 
-  const filter = { source: sourceStr, status: statusStr };
+  const genreKey = toGenre(genre);
+
+  const filter = { source: sourceStr, status: statusStr, genre: genreKey };
 
   let articles: Article[] = [];
   let searchError: string | null = null;
@@ -66,7 +69,7 @@ export default async function Home({
           <div>
             <h1 className="text-2xl font-bold text-zinc-900">IT情報ダッシュボード</h1>
             <p className="mt-1 text-sm text-zinc-500">
-              Zenn・Qiita・GitHub Trending・Hacker News
+              {GENRES[genreKey].sources.map((s) => s.label).join("・")}
             </p>
           </div>
           <ScrapeButton />

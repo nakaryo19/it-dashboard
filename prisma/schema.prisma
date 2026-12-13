@@ -15,6 +15,9 @@ enum SourceType {
   QIITA
   GITHUB_TRENDING
   HACKER_NEWS
+  JPCERT
+  IPA
+  CISA_KEV
 }
 
 model Article {

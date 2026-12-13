@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { toListArticle } from "@/lib/article-view";
 
 export async function PATCH(
   _req: Request,
@@ -17,5 +18,5 @@ export async function PATCH(
     data: { isRead: !article.isRead },
   });
 
-  return NextResponse.json(updated);
+  return NextResponse.json(toListArticle(updated));
 }

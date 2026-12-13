@@ -4,6 +4,8 @@
  */
 import { prisma } from "@/lib/prisma";
 import type { SourceType } from "@/app/generated/prisma/enums";
+import type { Prisma } from "@/app/generated/prisma/client";
+import { hasDescription } from "@/lib/article-view";
 import { sourcesOf, type Genre } from "@/lib/genres";
 
 const ALL_SOURCES: SourceType[] = [
@@ -40,6 +42,34 @@ export function buildWhere({ source, status, genre }: ArticleFilter) {
   return where;
 }
 
+type ListQuery = {
+  where: Record<string, unknown>;
+  orderBy?: Prisma.ArticleFindManyArgs["orderBy"];
+};
+
+/**
+ * 一覧に必要な列だけを読む。本文は大きいので最初の取得では除き、
+ * 説明文を表示するソースの分だけを後から足す。
+ */
+export async function findListArticles({ where, orderBy }: ListQuery) {
+  const rows = await prisma.article.findMany({
+    where,
+    ...(orderBy ? { orderBy } : {}),
+    omit: { bodyText: true },
+  });
+
+  const ids = rows.filter((a) => hasDescription(a.sourceType)).map((a) => a.id);
+  const described = ids.length
+    ? await prisma.article.findMany({
+        where: { id: { in: ids }, bodyText: { not: null } },
+        select: { id: true, bodyText: true },
+      })
+    : [];
+  const bodyById = new Map(described.map((a) => [a.id, a.bodyText]));
+
+  return rows.map((a) => ({ ...a, bodyText: bodyById.get(a.id) ?? null }));
+}
+
 /**
  * 検索結果の記事 ID 配列から記事本体を取得する。
  *
@@ -52,7 +82,7 @@ export async function findArticlesInOrder(
 ) {
   if (ids.length === 0) return [];
 
-  const articles = await prisma.article.findMany({
+  const articles = await findListArticles({
     where: { ...buildWhere(filter), id: { in: ids } },
   });
 

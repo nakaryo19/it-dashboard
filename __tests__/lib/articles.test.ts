@@ -2,7 +2,12 @@ jest.mock("@/lib/prisma", () => ({
   prisma: { article: { findMany: jest.fn() } },
 }));
 
-import { buildWhere, findArticlesInOrder } from "@/lib/articles";
+import {
+  buildWhere,
+  findArticlesInOrder,
+  findListArticles,
+} from "@/lib/articles";
+import { toListArticle } from "@/lib/article-view";
 import { prisma } from "@/lib/prisma";
 
 const mockFindMany = prisma.article.findMany as jest.MockedFunction<
@@ -80,11 +85,60 @@ describe("findArticlesInOrder", () => {
     expect(result.map((r) => r.id)).toEqual(["a"]);
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { sourceType: "ZENN", id: { in: ["a", "b"] } },
+      omit: { bodyText: true },
     });
   });
 
   test("ID が空なら DB を引かない", async () => {
     expect(await findArticlesInOrder([], {})).toEqual([]);
     expect(mockFindMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("findListArticles", () => {
+  test("本文を除いて取得し、説明文を表示するソースの分だけ足す", async () => {
+    mockFindMany
+      .mockResolvedValueOnce([
+        { id: "q", sourceType: "QIITA" },
+        { id: "g", sourceType: "GITHUB_TRENDING" },
+        { id: "k", sourceType: "CISA_KEV" },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ] as any)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .mockResolvedValueOnce([{ id: "g", bodyText: "説明" }] as any);
+
+    const result = await findListArticles({ where: {} });
+
+    expect(result.map((a) => a.bodyText)).toEqual([null, "説明", null]);
+    expect(mockFindMany).toHaveBeenNthCalledWith(1, {
+      where: {},
+      omit: { bodyText: true },
+    });
+    expect(mockFindMany).toHaveBeenNthCalledWith(2, {
+      where: { id: { in: ["g", "k"] }, bodyText: { not: null } },
+      select: { id: true, bodyText: true },
+    });
+  });
+
+  test("対象のソースがなければ本文の取得はしない", async () => {
+    mockFindMany.mockResolvedValueOnce([
+      { id: "q", sourceType: "QIITA" },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ] as any);
+
+    await findListArticles({ where: {} });
+
+    expect(mockFindMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("toListArticle", () => {
+  test("Qiita の本文は落とし、CISA KEV の概要は残す", () => {
+    expect(
+      toListArticle({ sourceType: "QIITA", bodyText: "全文" }).bodyText
+    ).toBeNull();
+    expect(
+      toListArticle({ sourceType: "CISA_KEV", bodyText: "概要" }).bodyText
+    ).toBe("概要");
   });
 });

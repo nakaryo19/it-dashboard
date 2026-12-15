@@ -73,5 +73,6 @@ npm run test:e2e       # Playwright（E2E）
 
 - コミット前に `npm run lint` と `npm test` を通すこと。
 - ユニットテストは Jest + ts-jest、E2E は Playwright。テストは `__tests__/` および `e2e/` に配置する。
+- コンポーネントのテストは `__tests__/components/*.test.tsx` に置き、ファイル先頭に `@jest-environment jsdom` を書く（testing-library を使う）。
 - Python サービスのテストは pytest。OpenAI API 呼び出しはモックすること（実 API をテストから叩かない）。
 - `ai-service/` の依存は最小限に保ち、重量級ライブラリ（pandas 等）を追加しない。

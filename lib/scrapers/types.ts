@@ -5,7 +5,10 @@ export type SourceType =
   | "HACKER_NEWS"
   | "JPCERT"
   | "IPA"
-  | "CISA_KEV";
+  | "CISA_KEV"
+  | "AI_GATEWAY"
+  | "AI_LLM"
+  | "AI_DEVTOOLS";
 
 export interface ScrapedArticle {
   sourceType: SourceType;

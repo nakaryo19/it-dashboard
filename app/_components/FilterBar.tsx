@@ -68,7 +68,9 @@ export default function FilterBar() {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-zinc-500">ソース</span>
+        <span className="text-xs font-medium text-zinc-500">
+          {GENRES[genre].filterLabel}
+        </span>
         <div className="flex gap-1">
           {sources.map((s) => (
             <button

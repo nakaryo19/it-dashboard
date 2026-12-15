@@ -9,6 +9,13 @@ jest.mock("@/lib/scrapers/hacker-news", () => ({
 jest.mock("@/lib/scrapers/jpcert", () => ({ scrapeJpcert: jest.fn() }));
 jest.mock("@/lib/scrapers/ipa", () => ({ scrapeIpa: jest.fn() }));
 jest.mock("@/lib/scrapers/cisa-kev", () => ({ scrapeCisaKev: jest.fn() }));
+jest.mock("@/lib/scrapers/ai-feeds", () => ({
+  aiScrapers: [
+    { source: "AI_DEVTOOLS", name: "Zenn(claudecode)", fn: jest.fn() },
+    { source: "AI_GATEWAY", name: "Kong", fn: jest.fn() },
+    { source: "AI_GATEWAY", name: "MuleSoft", fn: jest.fn() },
+  ],
+}));
 
 import { scrapeAll } from "@/lib/scrapers";
 import { scrapeZenn } from "@/lib/scrapers/zenn";
@@ -18,7 +25,28 @@ import { scrapeHackerNews } from "@/lib/scrapers/hacker-news";
 import { scrapeJpcert } from "@/lib/scrapers/jpcert";
 import { scrapeIpa } from "@/lib/scrapers/ipa";
 import { scrapeCisaKev } from "@/lib/scrapers/cisa-kev";
+import { aiScrapers } from "@/lib/scrapers/ai-feeds";
 import type { ScrapedArticle, SourceType } from "@/lib/scrapers/types";
+
+const [devFeed, kongFeed, muleFeed] = aiScrapers.map((s) => jest.mocked(s.fn));
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  for (const fn of [
+    scrapeZenn,
+    scrapeQiita,
+    scrapeGitHubTrending,
+    scrapeHackerNews,
+    scrapeJpcert,
+    scrapeIpa,
+    scrapeCisaKev,
+    devFeed,
+    kongFeed,
+    muleFeed,
+  ]) {
+    jest.mocked(fn).mockResolvedValue([]);
+  }
+});
 
 const article = (sourceType: SourceType, url: string): ScrapedArticle => ({
   sourceType,
@@ -29,10 +57,6 @@ const article = (sourceType: SourceType, url: string): ScrapedArticle => ({
 });
 
 test("複数ソースで URL が重複したら、脆弱性ソースを残して1件にする", async () => {
-  for (const fn of [scrapeZenn, scrapeQiita, scrapeGitHubTrending, scrapeCisaKev]) {
-    jest.mocked(fn).mockResolvedValue([]);
-  }
-  jest.mocked(scrapeJpcert).mockResolvedValue([]);
   jest.mocked(scrapeIpa).mockResolvedValue([article("IPA", "https://x.test/a")]);
   jest
     .mocked(scrapeHackerNews)
@@ -41,4 +65,26 @@ test("複数ソースで URL が重複したら、脆弱性ソースを残して
   const { articles } = await scrapeAll();
 
   expect(articles).toEqual([article("IPA", "https://x.test/a")]);
+});
+
+test("重複は AI Gateway を開発ツールより、AI の分野を一般より優先する", async () => {
+  const url = "https://x.test/b";
+  devFeed.mockResolvedValue([article("AI_DEVTOOLS", url)]);
+  kongFeed.mockResolvedValue([article("AI_GATEWAY", url)]);
+  jest.mocked(scrapeZenn).mockResolvedValue([article("ZENN", url)]);
+
+  const { articles } = await scrapeAll();
+
+  expect(articles).toEqual([article("AI_GATEWAY", url)]);
+});
+
+test("失敗はフィード名で報告し、他の取得は続け、success は重複させない", async () => {
+  kongFeed.mockRejectedValue(new Error("Kong feed error: 500"));
+  muleFeed.mockResolvedValue([article("AI_GATEWAY", "https://x.test/c")]);
+
+  const { success, failed, articles } = await scrapeAll();
+
+  expect(failed).toEqual([{ source: "Kong", error: "Kong feed error: 500" }]);
+  expect(articles).toHaveLength(1);
+  expect(success.filter((s) => s === "AI_GATEWAY")).toHaveLength(1);
 });

@@ -1,13 +1,13 @@
 # IT情報収集ダッシュボード
 
-Zenn・Qiita・GitHub Trending・Hacker News の最新記事と、脆弱性情報を一元管理するダッシュボードです。手動スクレイピング実行・既読管理・お気に入り機能を備えています。
+Zenn・Qiita・GitHub Trending・Hacker News の最新記事と、脆弱性情報、AI・API連携の技術情報を一元管理するダッシュボードです。手動スクレイピング実行・既読管理・お気に入り機能を備えています。
 
 **デプロイ済みアプリ: https://it-dashboard-six.vercel.app/**
 
 ## 機能
 
-- **記事取得** — ボタン1つで7ソースから最新記事を取得（手動実行）
-- **ジャンル切替** — 「一般」と「脆弱性」を切り替えて表示
+- **記事取得** — ボタン1つで全ソースから最新記事を取得（手動実行）
+- **ジャンル切替** — 「一般」「脆弱性」「AI・API連携」を切り替えて表示
 - **記事一覧** — ソース・既読/未読/お気に入りでフィルタリング
 - **既読管理** — 記事タイトルクリックで自動既読、ボタンでトグル
 - **お気に入り** — 気になる記事を★でブックマーク
@@ -47,6 +47,9 @@ Zenn・Qiita・GitHub Trending・Hacker News の最新記事と、脆弱性情�
 | JPCERT/CC（脆弱性） | RSS の注意喚起 |
 | IPA（脆弱性） | 重要なセキュリティ情報の RSS |
 | CISA KEV（脆弱性） | JSON フィード（直近30日に追加されたもの） |
+| AI Gateway・API（AI・API連携） | Zenn のトピック、Kong・MuleSoft の公式ブログ、Qiita のタグ |
+| MCP・LLM（AI・API連携） | Zenn のトピック、MCP の公式ブログ、Qiita のタグ |
+| 開発ツール（AI・API連携） | Zenn のトピック、GitHub Changelog（Copilot）、Claude Code のリリース |
 
 ## セットアップ
 

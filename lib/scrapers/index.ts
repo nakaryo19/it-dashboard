@@ -6,45 +6,61 @@ import { scrapeJpcert } from "./jpcert";
 import { scrapeIpa } from "./ipa";
 import { scrapeCisaKev } from "./cisa-kev";
 import { dedupeByUrl } from "./dedupe";
+import { aiScrapers } from "./ai-feeds";
 import type { ScrapedArticle, SourceType } from "./types";
 
 export type { ScrapedArticle, SourceType };
 
 export interface ScrapeResult {
   success: SourceType[];
-  failed: { source: SourceType; error: string }[];
+  /** source はソース種別。AI・API連携はどのフィードか分かるようにフィード名が入る。 */
+  failed: { source: string; error: string }[];
   articles: ScrapedArticle[];
 }
 
-const scrapers: { source: SourceType; fn: () => Promise<ScrapedArticle[]> }[] =
-  [
-    // 同じ URL は先に並ぶソースが優先されるので、脆弱性ソースを先に置く
-    { source: "JPCERT", fn: scrapeJpcert },
-    { source: "IPA", fn: scrapeIpa },
-    { source: "CISA_KEV", fn: scrapeCisaKev },
-    { source: "ZENN", fn: scrapeZenn },
-    { source: "QIITA", fn: scrapeQiita },
-    { source: "GITHUB_TRENDING", fn: scrapeGitHubTrending },
-    { source: "HACKER_NEWS", fn: scrapeHackerNews },
-  ];
+const scrapers: {
+  source: SourceType;
+  name?: string;
+  fn: () => Promise<ScrapedArticle[]>;
+}[] = [
+  { source: "JPCERT", fn: scrapeJpcert },
+  { source: "IPA", fn: scrapeIpa },
+  { source: "CISA_KEV", fn: scrapeCisaKev },
+  ...aiScrapers,
+  { source: "ZENN", fn: scrapeZenn },
+  { source: "QIITA", fn: scrapeQiita },
+  { source: "GITHUB_TRENDING", fn: scrapeGitHubTrending },
+  { source: "HACKER_NEWS", fn: scrapeHackerNews },
+];
+
+/** 同じ URL が複数のソースにあるとき、小さいほうを残す。載っていないソースは一般。 */
+const PRIORITY: Partial<Record<SourceType, number>> = {
+  JPCERT: 0,
+  IPA: 0,
+  CISA_KEV: 0,
+  AI_GATEWAY: 1,
+  AI_LLM: 2,
+  AI_DEVTOOLS: 3,
+};
+const priority = (a: ScrapedArticle) => PRIORITY[a.sourceType] ?? 4;
 
 export async function scrapeAll(): Promise<ScrapeResult> {
   const results = await Promise.allSettled(
     scrapers.map(({ fn }) => fn())
   );
 
-  const success: SourceType[] = [];
-  const failed: { source: SourceType; error: string }[] = [];
+  const success = new Set<SourceType>();
+  const failed: { source: string; error: string }[] = [];
   const articles: ScrapedArticle[] = [];
 
   results.forEach((result, i) => {
-    const { source } = scrapers[i];
+    const { source, name } = scrapers[i];
     if (result.status === "fulfilled") {
-      success.push(source);
+      success.add(source);
       articles.push(...result.value);
     } else {
       failed.push({
-        source,
+        source: name ?? source,
         error:
           result.reason instanceof Error
             ? result.reason.message
@@ -54,5 +70,10 @@ export async function scrapeAll(): Promise<ScrapeResult> {
   });
 
   // upsert は並行実行されるため、同じ URL が混ざると一意制約違反になる
-  return { success, failed, articles: dedupeByUrl(articles) };
+  const byPriority = articles.sort((a, b) => priority(a) - priority(b));
+  return {
+    success: [...success],
+    failed,
+    articles: dedupeByUrl(byPriority),
+  };
 }

@@ -60,6 +60,23 @@ test.describe("ダッシュボード", () => {
   // ──────────────────────────────────────────────────────────────────────────
   // ジャンル切替
   // ──────────────────────────────────────────────────────────────────────────
+  test.describe("ページ送り", () => {
+    // 一般ジャンルに51件以上ある DB が前提
+    test("次のページは先頭から表示し、絞り込むと1ページ目に戻る", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByTestId("page-status")).toContainText("1 /");
+
+      await page.getByTestId("page-next").click();
+      await expect(page).toHaveURL(/page=2/);
+      await expect(page.getByTestId("page-status")).toContainText("2 /");
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+      await page.getByTestId("source-filter-ZENN").click();
+      await expect(page).toHaveURL(/source=ZENN/);
+      await expect(page).not.toHaveURL(/page=/);
+    });
+  });
+
   test.describe("ジャンル切替", () => {
     test("脆弱性に切り替えるとソースの選択肢が変わり、戻せる", async ({ page }) => {
       await page.goto("/");

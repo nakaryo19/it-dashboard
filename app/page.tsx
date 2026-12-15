@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import {
-  buildWhere,
+  findArticlePage,
   findArticlesInOrder,
-  findListArticles,
+  toPage,
 } from "@/lib/articles";
 import {
   AiServiceError,
@@ -14,6 +14,7 @@ import ScrapeButton from "./_components/ScrapeButton";
 import FilterBar from "./_components/FilterBar";
 import SearchBox from "./_components/SearchBox";
 import ArticleList from "./_components/ArticleList";
+import Pagination from "./_components/Pagination";
 import type { Article } from "@/app/generated/prisma/client";
 
 export default async function Home({
@@ -21,7 +22,7 @@ export default async function Home({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { source, status, q, genre } = await searchParams;
+  const { source, status, q, genre, page } = await searchParams;
   const sourceStr = typeof source === "string" ? source : undefined;
   const statusStr = typeof status === "string" ? status : undefined;
   const searchEnabled = isSearchEnabled();
@@ -33,6 +34,8 @@ export default async function Home({
 
   let articles: Article[] = [];
   let searchError: string | null = null;
+  // 検索結果は分割しないので、一覧を表示するときだけ値が入る
+  let paging: Awaited<ReturnType<typeof findArticlePage>> | null = null;
 
   if (query) {
     // 検索モード: AI サービスで類似記事の ID を得てから記事本体を引く
@@ -48,16 +51,12 @@ export default async function Home({
         err instanceof AiServiceError
           ? "検索サービスに接続できませんでした。記事一覧を表示しています。"
           : "検索中にエラーが発生しました。記事一覧を表示しています。";
-      articles = await findListArticles({
-        where: buildWhere(filter),
-        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      });
+      paging = await findArticlePage(filter, toPage(page));
+      articles = paging.articles;
     }
   } else {
-    articles = await findListArticles({
-      where: buildWhere(filter),
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    });
+    paging = await findArticlePage(filter, toPage(page));
+    articles = paging.articles;
   }
 
   const isEmpty = articles.length === 0;
@@ -145,6 +144,16 @@ export default async function Home({
           </div>
         ) : (
           <ArticleList initialArticles={articles} />
+        )}
+
+        {paging && (
+          <Suspense>
+            <Pagination
+              page={paging.page}
+              totalPages={paging.totalPages}
+              total={paging.total}
+            />
+          </Suspense>
         )}
       </div>
     </div>

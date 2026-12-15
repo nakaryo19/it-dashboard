@@ -30,12 +30,14 @@ export default function SearchBox() {
     } else {
       params.delete("q");
     }
+    params.delete("page");
     router.push(params.toString() ? `?${params.toString()}` : "/");
   };
 
   const clear = () => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("q");
+    params.delete("page");
     setValue("");
     router.push(params.toString() ? `?${params.toString()}` : "/");
   };

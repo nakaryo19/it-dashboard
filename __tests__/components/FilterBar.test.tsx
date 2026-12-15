@@ -52,6 +52,14 @@ describe("FilterBar のジャンル切替", () => {
     expect(sourceLabels()).toEqual(["すべて", "JPCERT/CC", "IPA", "CISA KEV"]);
   });
 
+  test("絞り込みを変えると1ページ目に戻る", async () => {
+    renderAt("genre=ai&page=3");
+
+    await userEvent.click(screen.getByTestId("status-filter-unread"));
+
+    expect(pushed()).toEqual({ genre: "ai", status: "unread" });
+  });
+
   test("AI・API連携では分野で絞り込む", async () => {
     renderAt("genre=ai");
 

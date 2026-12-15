@@ -44,16 +44,24 @@ export function buildWhere({ source, status, genre }: ArticleFilter) {
 type ListQuery = {
   where: Record<string, unknown>;
   orderBy?: Prisma.ArticleFindManyArgs["orderBy"];
+  skip?: number;
+  take?: number;
 };
 
 /**
  * 一覧に必要な列だけを読む。本文は大きいので最初の取得では除き、
  * 説明文を表示するソースの分だけを後から足す。
  */
-export async function findListArticles({ where, orderBy }: ListQuery) {
+export async function findListArticles({
+  where,
+  orderBy,
+  skip,
+  take,
+}: ListQuery) {
   const rows = await prisma.article.findMany({
     where,
     ...(orderBy ? { orderBy } : {}),
+    ...(take !== undefined ? { skip, take } : {}),
     omit: { bodyText: true },
   });
 
@@ -67,6 +75,32 @@ export async function findListArticles({ where, orderBy }: ListQuery) {
   const bodyById = new Map(described.map((a) => [a.id, a.bodyText]));
 
   return rows.map((a) => ({ ...a, bodyText: bodyById.get(a.id) ?? null }));
+}
+
+export const PAGE_SIZE = 50;
+
+/** URL の page を読む。数値でないか1未満は1ページ目。 */
+export function toPage(value: unknown): number {
+  const page = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : 1;
+  return Math.max(1, page);
+}
+
+/** 一覧の1ページ分。大きすぎるページ番号は最後のページに丸める。 */
+export async function findArticlePage(filter: ArticleFilter, page: number) {
+  const where = buildWhere(filter);
+  const total = await prisma.article.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+
+  const articles = await findListArticles({
+    where,
+    // id まで指定して、ページの境目で記事が重複したり抜けたりしないようにする
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    skip: (current - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+
+  return { articles, total, page: current, totalPages };
 }
 
 /**

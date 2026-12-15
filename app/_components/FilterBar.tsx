@@ -24,6 +24,7 @@ export default function FilterBar() {
     const params = new URLSearchParams(searchParams.toString());
     // ソースはジャンルごとに異なるので解除する。状態と検索語は保つ。
     params.delete("source");
+    params.delete("page");
     if (next === DEFAULT_GENRE) {
       params.delete("genre");
     } else {
@@ -40,6 +41,8 @@ export default function FilterBar() {
       } else {
         params.delete(key);
       }
+      // 絞り込みを変えたら1ページ目に戻る
+      params.delete("page");
       router.push(`?${params.toString()}`);
     },
     [router, searchParams]

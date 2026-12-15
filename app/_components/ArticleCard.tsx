@@ -11,6 +11,9 @@ const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
   JPCERT: { label: "JPCERT/CC", className: "bg-red-100 text-red-700" },
   IPA: { label: "IPA", className: "bg-purple-100 text-purple-700" },
   CISA_KEV: { label: "CISA KEV", className: "bg-amber-100 text-amber-800" },
+  AI_GATEWAY: { label: "AI Gateway・API", className: "bg-teal-100 text-teal-800" },
+  AI_LLM: { label: "MCP・LLM", className: "bg-indigo-100 text-indigo-700" },
+  AI_DEVTOOLS: { label: "開発ツール", className: "bg-pink-100 text-pink-700" },
 };
 
 interface Props {

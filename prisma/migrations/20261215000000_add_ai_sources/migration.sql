@@ -1,0 +1,4 @@
+-- AlterEnum
+ALTER TYPE "SourceType" ADD VALUE 'AI_GATEWAY';
+ALTER TYPE "SourceType" ADD VALUE 'AI_LLM';
+ALTER TYPE "SourceType" ADD VALUE 'AI_DEVTOOLS';

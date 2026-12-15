@@ -18,6 +18,9 @@ enum SourceType {
   JPCERT
   IPA
   CISA_KEV
+  AI_GATEWAY
+  AI_LLM
+  AI_DEVTOOLS
 }
 
 model Article {

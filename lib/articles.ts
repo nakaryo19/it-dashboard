@@ -6,12 +6,11 @@ import { prisma } from "@/lib/prisma";
 import type { SourceType } from "@/app/generated/prisma/enums";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { hasDescription } from "@/lib/article-view";
-import { sourcesOf, type Genre } from "@/lib/genres";
+import { GENRES, sourcesOf, type Genre } from "@/lib/genres";
 
-const ALL_SOURCES: SourceType[] = [
-  ...sourcesOf("general"),
-  ...sourcesOf("vuln"),
-];
+const ALL_SOURCES: SourceType[] = (Object.keys(GENRES) as Genre[]).flatMap(
+  sourcesOf
+);
 
 export interface ArticleFilter {
   source?: string | null;

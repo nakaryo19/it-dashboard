@@ -10,6 +10,7 @@ jest.mock("@/lib/prisma", () => ({
   prisma: {
     article: {
       upsert: jest.fn(),
+      updateMany: jest.fn(),
     },
   },
 }));
@@ -94,6 +95,32 @@ describe("POST /api/scrape", () => {
     expect(arg.create).toMatchObject({ bodyText: null });
     // update に bodyText を含めないことで既存の本文を上書きしない
     expect(arg.update).not.toHaveProperty("bodyText");
+  });
+
+  test("AI・API連携の記事は、一般に保存済みなら分野へ移す", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["AI_LLM", "ZENN"],
+      failed: [],
+      articles: [
+        { ...MOCK_ARTICLE, sourceType: "AI_LLM", url: "https://zenn.dev/mcp" },
+        MOCK_ARTICLE,
+      ],
+    } as ScrapeResult);
+
+    await POST();
+
+    const updateMany = prisma.article.updateMany as jest.Mock;
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        url: { in: ["https://zenn.dev/mcp"] },
+        sourceType: {
+          in: ["ZENN", "QIITA", "GITHUB_TRENDING", "HACKER_NEWS"],
+        },
+      },
+      // 分野だけを変え、既読やお気に入りには触れない
+      data: { sourceType: "AI_LLM" },
+    });
   });
 
   test("異常系: 全ソース失敗時は count=0 かつ failed に詳細が入る", async () => {

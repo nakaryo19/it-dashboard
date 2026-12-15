@@ -8,6 +8,7 @@ import {
   findListArticles,
 } from "@/lib/articles";
 import { toListArticle } from "@/lib/article-view";
+import { toGenre } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 
 const mockFindMany = prisma.article.findMany as jest.MockedFunction<
@@ -55,6 +56,17 @@ describe("buildWhere", () => {
     expect(buildWhere({ genre: "general", source: "IPA" })).toEqual({
       sourceType: { in: ["ZENN", "QIITA", "GITHUB_TRENDING", "HACKER_NEWS"] },
     });
+  });
+
+  test("genre=ai は3分野になる", () => {
+    expect(buildWhere({ genre: toGenre("ai") })).toEqual({
+      sourceType: { in: ["AI_GATEWAY", "AI_LLM", "AI_DEVTOOLS"] },
+    });
+  });
+
+  test("未知の genre は一般になる", () => {
+    expect(toGenre("unknown")).toBe("general");
+    expect(toGenre("toString")).toBe("general");
   });
 
   test("未知の status は無視する", () => {

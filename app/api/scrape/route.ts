@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { scrapeAll } from "@/lib/scrapers";
 import { prisma } from "@/lib/prisma";
+import { sourcesOf } from "@/lib/genres";
 
 export async function POST() {
   try {
@@ -30,6 +31,19 @@ export async function POST() {
         })
       )
     );
+
+    // 「一般」として保存済みの記事は AI・API連携へ移す。upsert の更新では sourceType を
+    // 変えないため別に行う。分野どうしは移さないので、フィードから外れても揺れない。
+    for (const category of sourcesOf("ai")) {
+      const urls = articles
+        .filter((a) => a.sourceType === category)
+        .map((a) => a.url);
+      if (urls.length === 0) continue;
+      await prisma.article.updateMany({
+        where: { url: { in: urls }, sourceType: { in: sourcesOf("general") } },
+        data: { sourceType: category },
+      });
+    }
 
     return NextResponse.json({
       success,

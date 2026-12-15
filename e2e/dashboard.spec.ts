@@ -74,6 +74,17 @@ test.describe("ダッシュボード", () => {
       await expect(page.getByTestId("source-filter-ZENN")).toBeVisible();
     });
 
+    test("AI・API連携に切り替えると分野で絞り込める", async ({ page }) => {
+      await page.goto("/");
+
+      await page.getByTestId("genre-filter-ai").click();
+      await expect(page).toHaveURL(/genre=ai/);
+
+      await page.getByTestId("source-filter-AI_GATEWAY").click();
+      await expect(page).toHaveURL(/source=AI_GATEWAY/);
+      await expect(page).toHaveURL(/genre=ai/);
+    });
+
     test("切り替えると source は解除され status は残る", async ({ page }) => {
       await page.goto("/?source=ZENN&status=unread");
 

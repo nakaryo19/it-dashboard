@@ -52,6 +52,20 @@ describe("FilterBar のジャンル切替", () => {
     expect(sourceLabels()).toEqual(["すべて", "JPCERT/CC", "IPA", "CISA KEV"]);
   });
 
+  test("AI・API連携では分野で絞り込む", async () => {
+    renderAt("genre=ai");
+
+    expect(sourceLabels()).toEqual([
+      "すべて",
+      "AI Gateway・API",
+      "MCP・LLM",
+      "開発ツール",
+    ]);
+    expect(screen.getByText("分野")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("source-filter-AI_LLM"));
+    expect(pushed()).toEqual({ genre: "ai", source: "AI_LLM" });
+  });
+
   test("ソースを選んでもジャンルを保つ", async () => {
     renderAt("genre=vuln");
 

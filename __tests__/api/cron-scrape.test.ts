@@ -1,0 +1,189 @@
+import { GET } from "@/app/api/cron/scrape/route";
+import type { ScrapeResult } from "@/lib/scrapers";
+
+jest.mock("@/lib/scrapers", () => ({ scrapeAll: jest.fn() }));
+jest.mock("@/lib/prisma", () => ({
+  prisma: {
+    article: { upsert: jest.fn(), updateMany: jest.fn() },
+    scrapeRun: { create: jest.fn() },
+  },
+}));
+
+import { scrapeAll } from "@/lib/scrapers";
+import { prisma } from "@/lib/prisma";
+
+const mockScrapeAll = scrapeAll as jest.MockedFunction<typeof scrapeAll>;
+const mockUpsert = prisma.article.upsert as jest.Mock;
+const mockUpdateMany = prisma.article.updateMany as jest.Mock;
+const mockCreateRun = prisma.scrapeRun.create as jest.Mock;
+
+const MOCK_ARTICLE = {
+  sourceType: "ZENN" as const,
+  title: "テスト記事",
+  url: "https://zenn.dev/test",
+  publishedAt: new Date("2026-04-14"),
+  tags: ["TypeScript"],
+};
+
+const request = (authorization?: string) =>
+  new Request("http://localhost/api/cron/scrape", {
+    headers: authorization ? { authorization } : {},
+  });
+
+const OLD_ENV = process.env;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  process.env = { ...OLD_ENV, CRON_SECRET: "test-secret" };
+  mockCreateRun.mockResolvedValue({});
+});
+
+afterAll(() => {
+  process.env = OLD_ENV;
+});
+
+describe("GET /api/cron/scrape: 認証", () => {
+  test.each([
+    ["Authorization がない", undefined],
+    ["値が違う", "Bearer wrong"],
+    ["Bearer がない", "test-secret"],
+  ])("%s と 401 で、取得は実行されない", async (_name, header) => {
+    const res = await GET(request(header));
+
+    expect(res.status).toBe(401);
+    expect(mockScrapeAll).not.toHaveBeenCalled();
+  });
+
+  test("CRON_SECRET が未設定なら、どんな値でも 401", async () => {
+    delete process.env.CRON_SECRET;
+
+    const res = await GET(request("Bearer undefined"));
+
+    expect(res.status).toBe(401);
+    expect(mockScrapeAll).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/cron/scrape: 取得", () => {
+  const authorized = () => request("Bearer test-secret");
+
+  test("正常系: 件数と success を返し、結果を記録する", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["ZENN"],
+      failed: [],
+      articles: [MOCK_ARTICLE],
+    } as ScrapeResult);
+    mockUpsert.mockResolvedValueOnce({});
+
+    const res = await GET(authorized());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ success: ["ZENN"], failed: [], count: 1 });
+    expect(mockCreateRun).toHaveBeenCalledWith({ data: body });
+  });
+
+  test("正常系: bodyText を持つ記事は create/update の両方に反映される", async () => {
+    const withBody = {
+      ...MOCK_ARTICLE,
+      sourceType: "QIITA" as const,
+      bodyText: "本文テキスト",
+    };
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["QIITA"],
+      failed: [],
+      articles: [withBody],
+    } as ScrapeResult);
+    mockUpsert.mockResolvedValueOnce({});
+
+    await GET(authorized());
+
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ bodyText: "本文テキスト" }),
+        update: expect.objectContaining({ bodyText: "本文テキスト" }),
+      })
+    );
+  });
+
+  test("正常系: bodyText が無い記事は create で null、update では既存値を保持する", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["ZENN"],
+      failed: [],
+      articles: [MOCK_ARTICLE],
+    } as ScrapeResult);
+    mockUpsert.mockResolvedValueOnce({});
+
+    await GET(authorized());
+
+    const arg = mockUpsert.mock.calls[0][0];
+    expect(arg.create).toMatchObject({ bodyText: null });
+    expect(arg.update).not.toHaveProperty("bodyText");
+  });
+
+  test("AI・API連携の記事は、一般に保存済みなら分野へ移す", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["AI_LLM", "ZENN"],
+      failed: [],
+      articles: [
+        { ...MOCK_ARTICLE, sourceType: "AI_LLM", url: "https://zenn.dev/mcp" },
+        MOCK_ARTICLE,
+      ],
+    } as ScrapeResult);
+    mockUpsert.mockResolvedValue({});
+
+    await GET(authorized());
+
+    expect(mockUpdateMany).toHaveBeenCalledTimes(1);
+    expect(mockUpdateMany).toHaveBeenCalledWith({
+      where: {
+        url: { in: ["https://zenn.dev/mcp"] },
+        sourceType: {
+          in: ["ZENN", "QIITA", "GITHUB_TRENDING", "HACKER_NEWS"],
+        },
+      },
+      // 分野だけを変え、既読やお気に入りには触れない
+      data: { sourceType: "AI_LLM" },
+    });
+  });
+
+  test("全ソース失敗でも 200 で、失敗が記録される", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: [],
+      failed: [{ source: "ZENN", error: "Network error" }],
+      articles: [],
+    } as ScrapeResult);
+
+    const res = await GET(authorized());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.count).toBe(0);
+    expect(body.failed).toEqual([{ source: "ZENN", error: "Network error" }]);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockCreateRun).toHaveBeenCalledWith({ data: body });
+  });
+
+  test("結果の記録に失敗しても、取得は成功として返す", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    mockScrapeAll.mockResolvedValueOnce({
+      success: [],
+      failed: [],
+      articles: [],
+    } as ScrapeResult);
+    mockCreateRun.mockRejectedValueOnce(new Error("db down"));
+
+    const res = await GET(authorized());
+
+    expect(res.status).toBe(200);
+  });
+
+  test("scrapeAll が例外をスローしたら 500", async () => {
+    mockScrapeAll.mockRejectedValueOnce(new Error("Unexpected error"));
+
+    const res = await GET(authorized());
+
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("Unexpected error");
+  });
+});

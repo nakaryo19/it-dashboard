@@ -20,16 +20,23 @@ interface Props {
   article: Article;
   onToggleRead: (id: string) => void;
   onToggleFavorite: (id: string) => void;
+  /** 閲覧者向け。状態は表示するが、切り替えの操作は提供しない。 */
+  readOnly?: boolean;
 }
 
-export default function ArticleCard({ article, onToggleRead, onToggleFavorite }: Props) {
+export default function ArticleCard({
+  article,
+  onToggleRead,
+  onToggleFavorite,
+  readOnly = false,
+}: Props) {
   const badge = SOURCE_BADGE[article.sourceType] ?? {
     label: article.sourceType,
     className: "bg-zinc-100 text-zinc-600",
   };
 
   const handleTitleClick = () => {
-    if (!article.isRead) {
+    if (!readOnly && !article.isRead) {
       onToggleRead(article.id);
     }
   };
@@ -62,27 +69,48 @@ export default function ArticleCard({ article, onToggleRead, onToggleFavorite }:
             <span className="text-xs text-zinc-400">{publishedDate}</span>
           )}
         </div>
-        <div className="flex shrink-0 gap-1">
-          <button
-            onClick={() => onToggleFavorite(article.id)}
-            title={article.isFavorite ? "お気に入り解除" : "お気に入り登録"}
-            className="rounded p-1 text-lg leading-none transition-colors hover:bg-zinc-100"
-          >
-            {article.isFavorite ? "★" : "☆"}
-          </button>
-          <button
-            onClick={() => onToggleRead(article.id)}
-            title={article.isRead ? "未読に戻す" : "既読にする"}
-            data-testid="read-toggle"
-            className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
-              article.isRead
-                ? "bg-zinc-200 text-zinc-500 hover:bg-zinc-300"
-                : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-            }`}
-          >
-            {article.isRead ? "既読" : "未読"}
-          </button>
-        </div>
+        {readOnly ? (
+          <div className="flex shrink-0 items-center gap-1">
+            <span
+              data-testid="favorite-state"
+              className="p-1 text-lg leading-none"
+            >
+              {article.isFavorite ? "★" : "☆"}
+            </span>
+            <span
+              data-testid="read-state"
+              className={`rounded px-2 py-0.5 text-xs font-medium ${
+                article.isRead
+                  ? "bg-zinc-200 text-zinc-500"
+                  : "bg-blue-50 text-blue-600"
+              }`}
+            >
+              {article.isRead ? "既読" : "未読"}
+            </span>
+          </div>
+        ) : (
+          <div className="flex shrink-0 gap-1">
+            <button
+              onClick={() => onToggleFavorite(article.id)}
+              title={article.isFavorite ? "お気に入り解除" : "お気に入り登録"}
+              className="rounded p-1 text-lg leading-none transition-colors hover:bg-zinc-100"
+            >
+              {article.isFavorite ? "★" : "☆"}
+            </button>
+            <button
+              onClick={() => onToggleRead(article.id)}
+              title={article.isRead ? "未読に戻す" : "既読にする"}
+              data-testid="read-toggle"
+              className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                article.isRead
+                  ? "bg-zinc-200 text-zinc-500 hover:bg-zinc-300"
+                  : "bg-blue-50 text-blue-600 hover:bg-blue-100"
+              }`}
+            >
+              {article.isRead ? "既読" : "未読"}
+            </button>
+          </div>
+        )}
       </div>
       <a
         href={article.url}

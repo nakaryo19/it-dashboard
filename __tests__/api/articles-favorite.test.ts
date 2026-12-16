@@ -9,7 +9,12 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
+jest.mock("@/lib/owner", () => ({ isOwner: jest.fn() }));
+
 import { prisma } from "@/lib/prisma";
+import { isOwner } from "@/lib/owner";
+
+const mockIsOwner = isOwner as jest.MockedFunction<typeof isOwner>;
 
 const mockFindUnique = prisma.article.findUnique as jest.MockedFunction<
   typeof prisma.article.findUnique
@@ -40,9 +45,20 @@ function makeCtx(id: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsOwner.mockResolvedValue(true);
 });
 
 describe("PATCH /api/articles/[id]/favorite", () => {
+  test("閲覧者は 403 で、記事は更新されない", async () => {
+    mockIsOwner.mockResolvedValue(false);
+
+    const res = await PATCH(new Request("http://localhost"), makeCtx("test-id"));
+
+    expect(res.status).toBe(403);
+    expect(mockFindUnique).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   test("正常系: isFavorite=false の記事を true にトグルする", async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindUnique.mockResolvedValueOnce(MOCK_ARTICLE as any);

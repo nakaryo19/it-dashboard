@@ -1,32 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// ── Mock responses ──────────────────────────────────────────────────────────
-
-const SCRAPE_SUCCESS = {
-  success: ["ZENN", "QIITA"],
-  failed: [],
-  count: 10,
-};
-
-const SCRAPE_PARTIAL_FAILURE = {
-  success: ["ZENN"],
-  failed: [{ source: "QIITA", error: "timeout" }],
-  count: 5,
-};
-
 // ── Helpers ─────────────────────────────────────────────────────────────────
-
-/** POST /api/scrape をモックする。delay(ms) で応答を遅延させられる */
-async function mockScrapeRoute(
-  page: Page,
-  response: typeof SCRAPE_SUCCESS | typeof SCRAPE_PARTIAL_FAILURE,
-  delay = 0
-) {
-  await page.route("**/api/scrape", async (route) => {
-    if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-    await route.fulfill({ json: response });
-  });
-}
 
 /** PATCH /api/articles/:id/read をモックする */
 async function mockReadRoute(page: Page, isRead: boolean, status = 200) {
@@ -114,44 +88,13 @@ test.describe("ダッシュボード", () => {
   });
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 記事取得ボタン
+  // 最終取得
   // ──────────────────────────────────────────────────────────────────────────
-  test.describe("記事取得ボタン", () => {
-    test("クリックでローディング表示になる", async ({ page }) => {
-      // 500ms 遅延でローディング状態をキャプチャ
-      await mockScrapeRoute(page, SCRAPE_SUCCESS, 500);
-      await page.goto("/");
+  test("最終取得が表示され、取得ボタンはない", async ({ page }) => {
+    await page.goto("/");
 
-      const button = page.getByTestId("scrape-button");
-      await button.click();
-
-      await expect(button).toBeDisabled();
-      await expect(button).toContainText("取得中");
-    });
-
-    test("スクレイピング完了後に件数が表示される", async ({ page }) => {
-      await mockScrapeRoute(page, SCRAPE_SUCCESS);
-      await page.goto("/");
-
-      await page.getByTestId("scrape-button").click();
-
-      const result = page.getByTestId("scrape-result");
-      await expect(result).toContainText("10 件取得");
-      await expect(result).toContainText("ZENN");
-      await expect(result).toContainText("QIITA");
-    });
-
-    test("スクレイピング失敗時にエラーソースが赤字で表示される", async ({ page }) => {
-      await mockScrapeRoute(page, SCRAPE_PARTIAL_FAILURE);
-      await page.goto("/");
-
-      await page.getByTestId("scrape-button").click();
-
-      const result = page.getByTestId("scrape-result");
-      await expect(result).toContainText("QIITA");
-      // 失敗ソース名は赤字スパン内に含まれる
-      await expect(result.locator("span.text-red-500")).toContainText("QIITA");
-    });
+    await expect(page.getByTestId("scrape-status")).toContainText(/最終取得|未取得/);
+    await expect(page.getByTestId("scrape-button")).toHaveCount(0);
   });
 
   // ──────────────────────────────────────────────────────────────────────────

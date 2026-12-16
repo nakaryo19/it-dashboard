@@ -124,6 +124,8 @@ npm run test:e2e     # E2E テスト実行
 
 `AI_SERVICE_URL` と `AI_SERVICE_API_KEY` は設定しません（検索欄が非表示になります）。
 
+Functions の実行リージョンは、`vercel.json` の `regions` でシンガポール（`sin1`）にしています。Neon の DB がシンガポール（`ap-southeast-1`）にあり、1回の表示で DB に複数回問い合わせるためです。DB のリージョンを変える場合は、こちらも揃えてください。
+
 ### 記事取得（定期実行）
 
 `vercel.json` で、毎日 21:00 UTC（日本時間の午前6時台）に `GET /api/cron/scrape` を実行します。朝8時からの閲覧に間に合うよう、この時刻にしています。Vercel の Cron は UTC でしか指定できません（日本は夏時間がないので、ずれません）。Hobby プランでは、実行は1日1回までで、時刻は指定した時間帯（6:00〜6:59）の中でずれます。

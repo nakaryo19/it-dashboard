@@ -6,9 +6,10 @@ import ArticleCard from "./ArticleCard";
 
 interface Props {
   initialArticles: Article[];
+  readOnly?: boolean;
 }
 
-export default function ArticleList({ initialArticles }: Props) {
+export default function ArticleList({ initialArticles, readOnly = false }: Props) {
   const [articles, setArticles] = useState<Article[]>(initialArticles);
 
   // サーバーから新しい一覧が届いたら（フィルタ・検索・再取得）差し替える
@@ -66,6 +67,7 @@ export default function ArticleList({ initialArticles }: Props) {
           article={article}
           onToggleRead={toggleRead}
           onToggleFavorite={toggleFavorite}
+          readOnly={readOnly}
         />
       ))}
     </div>

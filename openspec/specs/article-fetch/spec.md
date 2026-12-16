@@ -1,28 +1,9 @@
 # article-fetch Specification
 
 ## Purpose
-手動操作で Zenn・Qiita・GitHub Trending・Hacker News の記事と、JPCERT/CC・IPA・CISA KEV の脆弱性情報、AI・API連携の技術情報を取得し、DB に保存する。
+1日1回の定期実行で Zenn・Qiita・GitHub Trending・Hacker News の記事と、JPCERT/CC・IPA・CISA KEV の脆弱性情報、AI・API連携の技術情報を取得し、DB に保存する。取得の窓口は秘密の値を持つ呼び出しだけを受け付け、結果は記録して画面に表示する。
 
 ## Requirements
-
-### Requirement: ユーザーが手動でスクレイピングを実行できる
-システムは POST `/api/scrape` リクエストを受け取ったとき、設定済み全ソース（Zenn・Qiita・GitHub Trending・Hacker News・JPCERT/CC・IPA・CISA KEV と、AI・API連携の各フィード）から記事メタデータを取得し、DB に保存または更新（upsert）しなければならない（SHALL）。
-
-#### Scenario: 全ソースのスクレイピング成功
-- **WHEN** ユーザーがスクレイプボタンをクリックし POST `/api/scrape` が送信される
-- **THEN** 各ソースから記事が取得され、`Article` テーブルに upsert され、取得件数を含む成功レスポンスが返る
-
-#### Scenario: 一部ソースが失敗する
-- **WHEN** POST `/api/scrape` が実行され、1つ以上のソースでネットワークエラーが発生する
-- **THEN** 失敗したソースはスキップされ、成功したソースの記事は保存され、レスポンスに成功・失敗ソースの内訳が含まれる
-
-#### Scenario: URL 重複記事の取り込み
-- **WHEN** 既に DB に存在する URL の記事が再取得される
-- **THEN** 既存レコードが更新（upsert）され、重複レコードは作成されない
-
-#### Scenario: 1回の取得内で URL が重複する
-- **WHEN** 同じ URL の記事が、1つのフィード内または複数ソースから複数件取得される
-- **THEN** 1件にまとめて保存され、取得処理はエラーにならない
 
 ### Requirement: 各ソースから記事メタデータを取得できる
 システムは以下の方法で各ソースから記事を取得しなければならない（SHALL）。
@@ -117,3 +98,40 @@ Qiita については、記事メタデータに加えて **API v2 が返す記�
 #### Scenario: 移した後に一般のフィードだけに現れる
 - **WHEN** AI・API連携の記事の URL が、一般のフィードからだけ取得される
 - **THEN** 記事の分野は変わらない
+
+### Requirement: 記事を1日1回の定期実行で取得する
+システムは、定期実行の窓口（GET `/api/cron/scrape`）が呼ばれたとき、設定済み全ソース（Zenn・Qiita・GitHub Trending・Hacker News・JPCERT/CC・IPA・CISA KEV と、AI・API連携の各フィード）から記事メタデータを取得し、DB に保存または更新（upsert）しなければならない（SHALL）。Vercel の定期実行で1日1回呼び出す。
+
+#### Scenario: 全ソースの取得成功
+- **WHEN** 正しい `CRON_SECRET` つきで窓口が呼ばれる
+- **THEN** 各ソースから記事が取得され、`Article` テーブルに upsert され、取得件数を含む成功レスポンスが返る
+
+#### Scenario: 一部ソースが失敗する
+- **WHEN** 取得の実行中に、1つ以上のソースでネットワークエラーが発生する
+- **THEN** 失敗したソースはスキップされ、成功したソースの記事は保存され、レスポンスに成功・失敗ソースの内訳が含まれる
+
+#### Scenario: URL 重複記事の取り込み
+- **WHEN** 既に DB に存在する URL の記事が再取得される
+- **THEN** 既存レコードが更新（upsert）され、重複レコードは作成されない
+
+#### Scenario: 1回の取得内で URL が重複する
+- **WHEN** 同じ URL の記事が、1つのフィード内または複数ソースから複数件取得される
+- **THEN** 1件にまとめて保存され、取得処理はエラーにならない
+
+### Requirement: 取得の窓口は秘密の値を持つ呼び出しだけを受け付ける
+システムは、定期実行の窓口を `Authorization: Bearer <CRON_SECRET>` つきの呼び出しだけに許可しなければならない（SHALL）。`CRON_SECRET` が未設定の場合は、すべての呼び出しを拒否しなければならない（SHALL）。誰でも呼べる取得の窓口（`POST /api/scrape`）は提供してはならない（SHALL NOT）。
+
+#### Scenario: 秘密の値がない
+- **WHEN** `Authorization` がない、または値が違う呼び出しがある
+- **THEN** 401 が返り、取得は実行されない
+
+#### Scenario: CRON_SECRET が未設定
+- **WHEN** `CRON_SECRET` が設定されていない環境で窓口が呼ばれる
+- **THEN** 401 が返り、取得は実行されない
+
+### Requirement: 取得の結果を記録する
+システムは、取得を実行するたびに、日時・件数・失敗したソース名を `ScrapeRun` として記録しなければならない（SHALL）。
+
+#### Scenario: 失敗を含む取得
+- **WHEN** 取得が一部のソースの失敗で終わる
+- **THEN** 日時、件数、失敗したソース名が記録される

@@ -40,6 +40,28 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
+describe("ArticleList（閲覧者）", () => {
+  test("状態は表示するが、切替の操作はなく、タイトルのクリックでも API を呼ばない", async () => {
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as typeof fetch;
+    render(
+      <ArticleList
+        initialArticles={[{ ...ARTICLE, isFavorite: true } as Article]}
+        readOnly
+      />
+    );
+
+    expect(screen.getByTestId("favorite-state").textContent).toBe("★");
+    expect(screen.getByTestId("read-state").textContent).toBe("未読");
+    expect(screen.queryByTestId("read-toggle")).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+
+    await userEvent.click(screen.getByTestId("article-title"));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe.each([
   {
     name: "既読",

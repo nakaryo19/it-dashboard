@@ -23,6 +23,16 @@ enum SourceType {
   AI_DEVTOOLS
 }
 
+/// 記事取得の実行結果。画面の「最終取得」に使う。
+model ScrapeRun {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  count     Int
+  success   String[]
+  /// [{ source: string, error: string }]
+  failed    Json
+}
+
 model Article {
   id          String     @id @default(cuid())
   sourceType  SourceType

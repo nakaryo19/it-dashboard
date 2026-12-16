@@ -10,7 +10,8 @@ import {
   searchArticleIds,
 } from "@/lib/ai-service";
 import { GENRES, toGenre } from "@/lib/genres";
-import ScrapeButton from "./_components/ScrapeButton";
+import ScrapeStatus from "./_components/ScrapeStatus";
+import { isOwner } from "@/lib/owner";
 import FilterBar from "./_components/FilterBar";
 import SearchBox from "./_components/SearchBox";
 import ArticleList from "./_components/ArticleList";
@@ -25,6 +26,7 @@ export default async function Home({
   const { source, status, q, genre, page } = await searchParams;
   const sourceStr = typeof source === "string" ? source : undefined;
   const statusStr = typeof status === "string" ? status : undefined;
+  const owner = await isOwner();
   const searchEnabled = isSearchEnabled();
   const query = searchEnabled && typeof q === "string" ? q.trim() : "";
 
@@ -74,7 +76,7 @@ export default async function Home({
               {GENRES[genreKey].sources.map((s) => s.label).join("・")}
             </p>
           </div>
-          <ScrapeButton />
+          <ScrapeStatus />
         </div>
 
         {/* Search */}
@@ -143,7 +145,7 @@ export default async function Home({
             )}
           </div>
         ) : (
-          <ArticleList initialArticles={articles} />
+          <ArticleList initialArticles={articles} readOnly={!owner} />
         )}
 
         {paging && (

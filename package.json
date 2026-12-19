@@ -48,6 +48,7 @@
     "typescript": "^5"
   },
   "overrides": {
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "effect": "3.22.1"
   }
 }

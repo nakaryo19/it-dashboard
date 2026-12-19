@@ -1,29 +1,17 @@
 import { scrapeZenn } from "@/lib/scrapers/zenn";
 
-const VALID_RSS = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
-  <channel>
-    <title>Zenn</title>
-    <item>
-      <title>TypeScript入門</title>
-      <link>https://zenn.dev/user/articles/abc123</link>
-      <pubDate>Mon, 14 Apr 2026 00:00:00 +0000</pubDate>
-      <category>TypeScript</category>
-      <category>JavaScript</category>
-    </item>
-    <item>
-      <title>Next.js解説</title>
-      <link>https://zenn.dev/user/articles/def456</link>
-      <pubDate>Sun, 13 Apr 2026 00:00:00 +0000</pubDate>
-    </item>
-  </channel>
-</rss>`;
+const item = (slug: string, liked: number) => ({
+  title: slug,
+  path: `/user/articles/${slug}`,
+  published_at: "2026-12-14T09:00:00+09:00",
+  liked_count: liked,
+});
 
-function mockFetchOk(body: string, contentType = "application/xml") {
+function mockFetchJson(data: unknown) {
   return jest.spyOn(global, "fetch").mockResolvedValueOnce(
-    new Response(body, {
+    new Response(JSON.stringify(data), {
       status: 200,
-      headers: { "Content-Type": contentType },
+      headers: { "Content-Type": "application/json" },
     })
   );
 }
@@ -38,33 +26,45 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("scrapeZenn", () => {
-  test("正常系: RSS XML から記事をパースして返す", async () => {
-    mockFetchOk(VALID_RSS);
+describe("scrapeZenn（一般）", () => {
+  test("正常系: トレンド順の API から、いいね3以上の記事だけを返す", async () => {
+    mockFetchJson({
+      articles: [item("popular", 120), item("border", 3), item("fresh", 2)],
+    });
 
     const articles = await scrapeZenn();
 
-    expect(articles).toHaveLength(2);
-    expect(articles[0]).toMatchObject({
+    expect(articles.map((a) => a.title)).toEqual(["popular", "border"]);
+    expect(articles[0]).toEqual({
       sourceType: "ZENN",
-      title: "TypeScript入門",
-      url: "https://zenn.dev/user/articles/abc123",
-      tags: ["TypeScript", "JavaScript"],
+      title: "popular",
+      url: "https://zenn.dev/user/articles/popular",
+      publishedAt: new Date("2026-12-14T00:00:00Z"),
+      tags: [],
     });
-    expect(articles[0].publishedAt).toBeInstanceOf(Date);
   });
 
-  test("正常系: category がない記事は tags が空配列になる", async () => {
-    mockFetchOk(VALID_RSS);
+  test("正常系: order を指定せず、トップのトレンドと同じ並びで50件取る", async () => {
+    const fetchSpy = mockFetchJson({ articles: [] });
 
-    const articles = await scrapeZenn();
+    await scrapeZenn();
 
-    expect(articles[1].tags).toEqual([]);
+    const url = new URL(String(fetchSpy.mock.calls[0][0]));
+    expect(url.origin + url.pathname).toBe("https://zenn.dev/api/articles");
+    expect(url.searchParams.get("count")).toBe("50");
+    expect(url.searchParams.has("order")).toBe(false);
+    expect(url.searchParams.has("topicname")).toBe(false);
+  });
+
+  test("正常系: 評価の足りない記事しかなければ空配列を返す", async () => {
+    mockFetchJson({ articles: [item("a", 0), item("b", 2)] });
+
+    expect(await scrapeZenn()).toEqual([]);
   });
 
   test("異常系: fetch が HTTP エラーを返した場合はエラーをスローする", async () => {
     mockFetchError(500);
 
-    await expect(scrapeZenn()).rejects.toThrow("Zenn feed error: 500");
+    await expect(scrapeZenn()).rejects.toThrow("Zenn(トレンド) API error: 500");
   });
 });

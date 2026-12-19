@@ -41,8 +41,8 @@ Zenn・Qiita・GitHub Trending・Hacker News の最新記事と、脆弱性情�
 
 | ソース | 取得方法 |
 |---|---|
-| Zenn | RSS フィード |
-| Qiita | API v2 |
+| Zenn | トレンド順の API（非公式）から、いいね3以上の記事 |
+| Qiita | 公式の「人気の記事」フィードと、API v2 の検索（直近7日でストック3以上）の併用 |
 | GitHub Trending | HTML スクレイピング |
 | Hacker News | Firebase REST API |
 | JPCERT/CC（脆弱性） | RSS の注意喚起 |
@@ -51,6 +51,8 @@ Zenn・Qiita・GitHub Trending・Hacker News の最新記事と、脆弱性情�
 | AI Gateway・API（AI・API連携） | Zenn のトピック、Kong・MuleSoft の公式ブログ、Qiita のタグ |
 | MCP・LLM（AI・API連携） | Zenn のトピック、MCP の公式ブログ、Qiita のタグ |
 | 開発ツール（AI・API連携） | Zenn のトピック、GitHub Changelog（Copilot）、Claude Code のリリース |
+
+一般の Zenn・Qiita は、新着をそのまま取らず、評価のある記事に絞ります（新着は評価が付く前の記事ばかりになるため）。そのため、記事が一覧に現れるのは、評価が付いた投稿の1〜3日後になります。Qiita の検索は「いいね」で絞れないので、ストックを使っています。Zenn の API は記事のトピックを返さないため、Zenn の記事にはタグが付きません。
 
 ## セットアップ
 

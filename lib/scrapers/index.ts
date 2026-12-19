@@ -1,5 +1,5 @@
 import { scrapeZenn } from "./zenn";
-import { scrapeQiita } from "./qiita";
+import { scrapeQiita, scrapeQiitaPopular } from "./qiita";
 import { scrapeGitHubTrending } from "./github-trending";
 import { scrapeHackerNews } from "./hacker-news";
 import { scrapeJpcert } from "./jpcert";
@@ -27,8 +27,10 @@ const scrapers: {
   { source: "IPA", fn: scrapeIpa },
   { source: "CISA_KEV", fn: scrapeCisaKev },
   ...aiScrapers,
-  { source: "ZENN", fn: scrapeZenn },
-  { source: "QIITA", fn: scrapeQiita },
+  { source: "ZENN", name: "Zenn(トレンド)", fn: scrapeZenn },
+  // 同じ記事は先に並んだほうを残すので、タグと本文のある検索を人気の記事より前に置く
+  { source: "QIITA", name: "Qiita(ストック)", fn: scrapeQiita },
+  { source: "QIITA", name: "Qiita(人気の記事)", fn: scrapeQiitaPopular },
   { source: "GITHUB_TRENDING", fn: scrapeGitHubTrending },
   { source: "HACKER_NEWS", fn: scrapeHackerNews },
 ];

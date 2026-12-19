@@ -3,6 +3,8 @@
  */
 import { parseFeedItems } from "./feed";
 import { normalizeBody } from "./qiita";
+import { ratedSinceQuery } from "./rating";
+import { fetchRankedZenn } from "./zenn";
 import type { ScrapedArticle, SourceType } from "./types";
 
 type Category = Extract<SourceType, "AI_GATEWAY" | "AI_LLM" | "AI_DEVTOOLS">;
@@ -53,40 +55,23 @@ export const AI_FEEDS: Feed[] = [
 
 const HEADERS = { "User-Agent": "it-dashboard/1.0" };
 
-/** 記事の多い情報源は、いいね・ストックがこの数以上の記事に絞る。 */
-const MIN_RATING = 3;
-
-interface ZennArticle {
-  title: string;
-  path: string;
-  published_at: string;
-  liked_count: number;
-}
-
 /**
  * RSS は投稿直後の記事ばかりで評価が付いていないため、週間ランキングから選ぶ。
- * 非公式の API なので、形が変わったら失敗として報告される。
+ * 記事の多い情報源は、いいねがこの数以上の記事に絞る（一般の Zenn と同じ基準）。
  */
 async function scrapeRankedZenn(
   category: Category,
   topic: string
 ): Promise<ScrapedArticle[]> {
-  const res = await fetch(
-    `https://zenn.dev/api/articles?topicname=${topic}&order=weekly&count=50`,
-    { headers: HEADERS }
-  );
-  if (!res.ok) throw new Error(`Zenn(${topic}) API error: ${res.status}`);
-
-  const { articles }: { articles: ZennArticle[] } = await res.json();
-  return articles
-    .filter((a) => a.liked_count >= MIN_RATING)
-    .map((a) => ({
-      sourceType: category,
-      title: a.title,
-      url: `https://zenn.dev${a.path}`,
-      publishedAt: new Date(a.published_at),
-      tags: ["Zenn", topic],
-    }));
+  const articles = await fetchRankedZenn(`Zenn(${topic})`, {
+    topicname: topic,
+    order: "weekly",
+  });
+  return articles.map((a) => ({
+    ...a,
+    sourceType: category,
+    tags: ["Zenn", topic],
+  }));
 }
 
 async function scrapeFeed(feed: Feed): Promise<ScrapedArticle[]> {
@@ -118,8 +103,7 @@ const GATEWAY_QUERY = ["Kong", "APIGateway", "MuleSoft"]
 
 /** 記事の多い MCP タグは、直近30日でストックのある記事に絞る。 */
 function mcpQuery(): string {
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  return `tag:MCP stocks:>${MIN_RATING - 1} created:>=${since.toISOString().slice(0, 10)}`;
+  return `tag:MCP ${ratedSinceQuery(30)}`;
 }
 
 const GATEWAY_TAGS = new Set(["kong", "apigateway", "mulesoft"]);

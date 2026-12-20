@@ -11,7 +11,7 @@
 - [x] 2.2 `npm audit --audit-level=high` と gitleaks（SHA256 検証付き取得）のステップを追加し、ローカルで同等のコマンドを実行して成功することを確認する
 - [x] 2.3 カバレッジ計測（`npm run test:coverage`）と SBOM（CycloneDX）生成をアーティファクト保存付きで追加し、ローカルで `bom.json` が生成されることを確認する
 - [x] 2.4 `.github/workflows/codeql.yml` を追加する（JavaScript/TypeScript と Python、PR・main・週次）。YAML を `npx --yes @action-validator/cli` 等で検証するか、PR の Actions で成功することを確認する
-- [ ] 2.5 `.github/dependabot.yml` を追加する（npm・pip・github-actions、週次）。PR 作成後に Dependabot の設定エラーが出ないことを確認する
+- [x] 2.5 `.github/dependabot.yml` を追加する（npm・pip・github-actions、週次）。PR 作成後に Dependabot の設定エラーが出ないことを確認する
 
 ## 3. AI エージェントの権限と監査ログ
 

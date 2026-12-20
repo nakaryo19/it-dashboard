@@ -14,7 +14,11 @@
       "Read(./infra/**/*.tfvars)",
       "Bash(npx prisma migrate reset *)",
       "Bash(terraform destroy *)",
-      "Bash(terraform -chdir=* destroy *)"
+      "Bash(terraform -chdir=* destroy *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.npmrc)"
     ],
     "ask": [
       "Bash(terraform apply *)",
@@ -24,7 +28,8 @@
       "Bash(git push *)",
       "Bash(docker push *)",
       "Bash(aws *)"
-    ]
+    ],
+    "disableBypassPermissionsMode": "disable"
   },
   "hooks": {
     "SessionStart": [
@@ -47,6 +52,16 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/audit-bash.sh",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
@@ -60,5 +75,15 @@
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg"
+      ]
+    }
   }
 }

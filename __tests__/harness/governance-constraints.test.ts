@@ -26,6 +26,15 @@ const DENY = [
   "Read(~/.npmrc)",
 ];
 
+const SANDBOX_DENY = ["~/.ssh", "~/.aws", "~/.gnupg"];
+
+const settings = (overrides: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    permissions: { deny: DENY, disableBypassPermissionsMode: "disable" },
+    sandbox: { enabled: true, filesystem: { denyRead: SANDBOX_DENY } },
+    ...overrides,
+  });
+
 function run(root: string) {
   const result = spawnSync("node", [SCRIPT, root], { encoding: "utf8" });
   return { status: result.status, stderr: result.stderr };
@@ -69,13 +78,23 @@ describe("check-constraints: ガバナンス検査", () => {
 
   describe("AI 指示ファイル", () => {
     it("AGENTS.md が 200 行以上なら失敗する", () => {
-      const result = check({ "AGENTS.md": "x\n".repeat(200) });
+      const result = check({ "AGENTS.md": "x\n".repeat(200) + "同じ修正方針で2回失敗したら止まる\n" });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("AGENTS.md");
     });
 
     it("AGENTS.md が 199 行なら成功する", () => {
-      expect(check({ "AGENTS.md": "x\n".repeat(199) }).status).toBe(0);
+      expect(check({ "AGENTS.md": "x\n".repeat(197) + "同じ修正方針で2回失敗したら止まる\n" }).status).toBe(0);
+    });
+
+    it("停止ルールが書かれていなければ失敗する", () => {
+      const result = check({ "AGENTS.md": "# 指示\n" });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("停止ルール");
+    });
+
+    it("停止ルールが書かれていれば成功する", () => {
+      expect(check({ "AGENTS.md": "## 作業の止め方\n同じ修正方針で2回失敗したら止まる\n" }).status).toBe(0);
     });
 
     it("CLAUDE.md が @AGENTS.md 以外を書いていたら失敗する", () => {
@@ -92,17 +111,44 @@ describe("check-constraints: ガバナンス検査", () => {
   describe("権限設定の deny", () => {
     it("認証情報の deny が欠けていたら失敗する", () => {
       const result = check({
-        ".claude/settings.json": JSON.stringify({ permissions: { deny: [DENY[0]] } }),
+        ".claude/settings.json": settings({
+          permissions: { deny: [DENY[0]], disableBypassPermissionsMode: "disable" },
+        }),
       });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("~/.aws");
     });
 
     it("必須パターンが揃っていれば成功する", () => {
+      expect(check({ ".claude/settings.json": settings() }).status).toBe(0);
+    });
+
+    it("サンドボックスが無効なら失敗する", () => {
       const result = check({
-        ".claude/settings.json": JSON.stringify({ permissions: { deny: DENY } }),
+        ".claude/settings.json": settings({
+          sandbox: { enabled: false, filesystem: { denyRead: SANDBOX_DENY } },
+        }),
       });
-      expect(result.status).toBe(0);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("sandbox.enabled");
+    });
+
+    it("サンドボックスの denyRead が欠けていたら失敗する", () => {
+      const result = check({
+        ".claude/settings.json": settings({
+          sandbox: { enabled: true, filesystem: { denyRead: ["~/.ssh"] } },
+        }),
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("~/.aws");
+    });
+
+    it("確認を省略するモードを無効化していなければ失敗する", () => {
+      const result = check({
+        ".claude/settings.json": settings({ permissions: { deny: DENY } }),
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("disableBypassPermissionsMode");
     });
   });
 

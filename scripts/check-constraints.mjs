@@ -113,6 +113,8 @@ function checkAiServiceDependencies() {
 }
 
 const REQUIRED_DENY = ["~/.ssh", "~/.aws", "~/.config/gh", "~/.npmrc"];
+// シェルコマンドからの読取りを拒否する場所。gh は認証情報を読む必要があるため含めない
+const REQUIRED_SANDBOX_DENY_READ = ["~/.ssh", "~/.aws", "~/.gnupg"];
 const REVIEW_ITEMS = [
   "機能正確性",
   "セキュリティ",
@@ -144,6 +146,10 @@ function checkAgentInstructions() {
   if (existsSync(agents)) {
     const lines = readFileSync(agents, "utf8").split("\n").length - 1;
     if (lines >= 200) errors.push(`AGENTS.md: ${lines} 行 — 200 行未満に保つ（Skills や rules に分ける）`);
+    // DS-930 1.7.6: 行き詰まったら止まるルールを指示ファイルに書く
+    if (!/2回失敗/.test(readFileSync(agents, "utf8"))) {
+      errors.push("AGENTS.md: 停止ルールがない — 「同じ修正方針で2回失敗したら止まる」を書く");
+    }
   }
   const claude = join(root, "CLAUDE.md");
   if (existsSync(claude) && readFileSync(claude, "utf8").trim() !== "@AGENTS.md") {
@@ -155,12 +161,25 @@ function checkAgentInstructions() {
 function checkAgentPermissions() {
   const file = join(root, ".claude", "settings.json");
   if (!existsSync(file)) return;
-  let deny = [];
+  let config;
   try {
-    deny = JSON.parse(readFileSync(file, "utf8")).permissions?.deny ?? [];
+    config = JSON.parse(readFileSync(file, "utf8"));
   } catch {
     errors.push(".claude/settings.json: JSON として読めない");
     return;
+  }
+  const deny = config.permissions?.deny ?? [];
+  if (config.permissions?.disableBypassPermissionsMode !== "disable") {
+    errors.push(".claude/settings.json: permissions.disableBypassPermissionsMode が \"disable\" でない — 確認を省略するモードを使えなくする");
+  }
+  if (config.sandbox?.enabled !== true) {
+    errors.push(".claude/settings.json: sandbox.enabled が true でない — シェルコマンドをサンドボックスに閉じ込める");
+  }
+  const denyRead = config.sandbox?.filesystem?.denyRead ?? [];
+  for (const target of REQUIRED_SANDBOX_DENY_READ) {
+    if (!denyRead.includes(target)) {
+      errors.push(`.claude/settings.json: sandbox.filesystem.denyRead に ${target} がない — シェルから認証情報を読ませない`);
+    }
   }
   for (const target of REQUIRED_DENY) {
     if (!deny.some((rule) => /^Read\(/.test(rule) && rule.includes(target))) {

@@ -33,6 +33,12 @@
 - [x] 5.2 `npm run lint`・`npm test`・`node scripts/check-constraints.mjs`・`npx openspec validate --all --strict` が通り、PR の CI が全て成功することを確認する
 - [x] 5.3 Zenn 記事の下書きを `article/` に作る（Git 管理外。調べた内容、判断、詰まった点、見送り理由を design.md と docs から構成する）
 
+## 6. 追加対応（ガイドブック再読後に判明した差）
+
+- [x] 6.1 制約チェックのテストを先に書き（4 件失敗を確認）、サンドボックス有効・`denyRead`・`disableBypassPermissionsMode`・AGENTS.md の停止ルールの検査を実装して通す
+- [x] 6.2 `.claude/settings.json` に `sandbox`（enabled・denyRead）と `disableBypassPermissionsMode` を追加し、AGENTS.md に「作業の止め方」を追加する。`npm test`・`git ls-remote`・`prisma generate` が通ることを確認する
+- [ ] 6.3 サンドボックス内で `gh` が使えない問題を解消する（`sandbox.excludedCommands` に `gh` を追加するか、deny の方針を見直す）。`gh api user` が成功することを確認する（ユーザーの承認が必要）
+
 ## Workflow follow-up
 
 - PR のマージ後に change をアーカイブし、`openspec/specs/dev-governance/` が作られたことを確認する。

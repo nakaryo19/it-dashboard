@@ -28,7 +28,8 @@
       "Bash(git push *)",
       "Bash(docker push *)",
       "Bash(aws *)"
-    ]
+    ],
+    "disableBypassPermissionsMode": "disable"
   },
   "hooks": {
     "SessionStart": [
@@ -74,5 +75,15 @@
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg"
+      ]
+    }
   }
 }

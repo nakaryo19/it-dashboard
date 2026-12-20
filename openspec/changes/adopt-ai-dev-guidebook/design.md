@@ -54,7 +54,7 @@
 
 ### D10. サンドボックスは denyRead だけ入れ、通信の許可リストは入れない（実装後に追加）
 実装後に未読の章を読み、権限ルールの Read deny はツール向けで、シェルの `cat` は防げないと分かった。ガイドブックの設定例に合わせ、サンドボックスを有効にして `denyRead`（`~/.ssh`・`~/.aws`・`~/.gnupg`）と `disableBypassPermissionsMode` を追加する。通信の許可リストは、Neon・OpenAI・Playwright 等の追加が要り保守が重いため見送る。設定は `.claude/settings.json` に書くので、有効なのはこのリポジトリだけで、他のプロジェクトには影響しない。
-実際に入れると、`permissions.deny` の `Read(~/.config/gh/**)` がシェルの読取り拒否にも反映され、サンドボックス内の `gh` が設定ファイルを開けず失敗した。`gh` を `sandbox.excludedCommands` に入れる案を、ユーザーの承認待ちとして保留している。
+実際に入れると、`permissions.deny` の `Read(~/.config/gh/**)` がシェルの読取り拒否にも反映され、サンドボックス内の `gh` が設定ファイルを開けず失敗した。`gh` を `sandbox.excludedCommands` に入れても、新しいセッションでも失敗した（deny の反映が優先される）。そのため認証情報の保護を保つ方針とし、`gh` は都度サンドボックス外で実行する（`Read(~/.config/gh/**)` の deny は維持）。代替の「deny を外す」案は、保護が減るため採らなかった。
 
 ### 取り入れない項目と理由（対応表の元）
 

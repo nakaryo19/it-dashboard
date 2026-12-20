@@ -10,7 +10,7 @@
 - [x] 2.1 `.github/workflows/ci.yml` の全アクションを `gh api` で解決したコミット SHA に固定し、`permissions` をジョブごとに最小化する。`node scripts/check-constraints.mjs` が SHA 固定を検査して通る
 - [x] 2.2 `npm audit --audit-level=high` と gitleaks（SHA256 検証付き取得）のステップを追加し、ローカルで同等のコマンドを実行して成功することを確認する
 - [x] 2.3 カバレッジ計測（`npm run test:coverage`）と SBOM（CycloneDX）生成をアーティファクト保存付きで追加し、ローカルで `bom.json` が生成されることを確認する
-- [ ] 2.4 `.github/workflows/codeql.yml` を追加する（JavaScript/TypeScript と Python、PR・main・週次）。YAML を `npx --yes @action-validator/cli` 等で検証するか、PR の Actions で成功することを確認する
+- [x] 2.4 `.github/workflows/codeql.yml` を追加する（JavaScript/TypeScript と Python、PR・main・週次）。YAML を `npx --yes @action-validator/cli` 等で検証するか、PR の Actions で成功することを確認する
 - [ ] 2.5 `.github/dependabot.yml` を追加する（npm・pip・github-actions、週次）。PR 作成後に Dependabot の設定エラーが出ないことを確認する
 
 ## 3. AI エージェントの権限と監査ログ
@@ -29,8 +29,8 @@
 
 ## 5. ブランチ保護と最終確認
 
-- [ ] 5.1 **ユーザーの承認を得てから** `gh api` で main のブランチ保護（PR 必須・必須チェック: CI の各ジョブ）を設定し、直接 push が拒否されることを確認する。承認が得られない場合は手順を `docs/` に記すだけにする
-- [ ] 5.2 `npm run lint`・`npm test`・`node scripts/check-constraints.mjs`・`npx openspec validate --all --strict` が通り、PR の CI が全て成功することを確認する
+- [x] 5.1 **ユーザーの承認を得てから** `gh api` で main のブランチ保護（PR 必須・必須チェック: CI の各ジョブ）を設定し、直接 push が拒否されることを確認する。承認が得られない場合は手順を `docs/` に記すだけにする
+- [x] 5.2 `npm run lint`・`npm test`・`node scripts/check-constraints.mjs`・`npx openspec validate --all --strict` が通り、PR の CI が全て成功することを確認する
 - [x] 5.3 Zenn 記事の下書きを `article/` に作る（Git 管理外。調べた内容、判断、詰まった点、見送り理由を design.md と docs から構成する）
 
 ## Workflow follow-up

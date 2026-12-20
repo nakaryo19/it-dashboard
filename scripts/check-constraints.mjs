@@ -112,8 +112,88 @@ function checkAiServiceDependencies() {
   }
 }
 
+const REQUIRED_DENY = ["~/.ssh", "~/.aws", "~/.config/gh", "~/.npmrc"];
+const REVIEW_ITEMS = [
+  "機能正確性",
+  "セキュリティ",
+  "パフォーマンス",
+  "可読性・保守性",
+  "依存関係",
+  "データ構造",
+  "ハードコーディング",
+  "LLM の組込み",
+  "運用性",
+];
+
+/** DS-930 2.3.6 / CICD-SEC-8: 外部アクションはコミット SHA で固定する。 */
+function checkWorkflowPinning() {
+  for (const file of listFiles(join(root, ".github"), ".yml")) {
+    const path = relative(root, file);
+    for (const [, ref] of readFileSync(file, "utf8").matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) {
+      if (ref.startsWith("./")) continue;
+      if (!/@[0-9a-f]{40}$/.test(ref)) {
+        errors.push(`${path}: ${ref} — 外部アクションはコミット SHA（40桁）で固定する`);
+      }
+    }
+  }
+}
+
+/** DS-930 2.1.2: 指示の正本は AGENTS.md に一つ置き、200 行未満に保つ。 */
+function checkAgentInstructions() {
+  const agents = join(root, "AGENTS.md");
+  if (existsSync(agents)) {
+    const lines = readFileSync(agents, "utf8").split("\n").length - 1;
+    if (lines >= 200) errors.push(`AGENTS.md: ${lines} 行 — 200 行未満に保つ（Skills や rules に分ける）`);
+  }
+  const claude = join(root, "CLAUDE.md");
+  if (existsSync(claude) && readFileSync(claude, "utf8").trim() !== "@AGENTS.md") {
+    errors.push("CLAUDE.md: @AGENTS.md の参照だけにする（指示の正本は AGENTS.md）");
+  }
+}
+
+/** DS-930 2.3.2: AI に認証情報を読ませない。 */
+function checkAgentPermissions() {
+  const file = join(root, ".claude", "settings.json");
+  if (!existsSync(file)) return;
+  let deny = [];
+  try {
+    deny = JSON.parse(readFileSync(file, "utf8")).permissions?.deny ?? [];
+  } catch {
+    errors.push(".claude/settings.json: JSON として読めない");
+    return;
+  }
+  for (const target of REQUIRED_DENY) {
+    if (!deny.some((rule) => /^Read\(/.test(rule) && rule.includes(target))) {
+      errors.push(`.claude/settings.json: deny に Read(${target}...) がない — 認証情報を AI に読ませない`);
+    }
+  }
+}
+
+/** DS-930 2.3.7: PR テンプレートに AI 生成コードのレビュー観点を載せる。 */
+function checkPullRequestTemplate() {
+  const file = join(root, ".github", "pull_request_template.md");
+  if (!existsSync(file)) return;
+  const body = readFileSync(file, "utf8");
+  for (const item of REVIEW_ITEMS) {
+    if (!body.includes(item)) errors.push(`.github/pull_request_template.md: レビュー観点「${item}」がない`);
+  }
+}
+
+/** DS-930 1.4.3: AI 実行コマンドの監査ログは Git に載せない。 */
+function checkAuditLogIgnored() {
+  const file = join(root, ".gitignore");
+  if (existsSync(file) && !/^\/?\.claude\/logs\/?$/m.test(readFileSync(file, "utf8"))) {
+    errors.push(".gitignore: .claude/logs/ がない — 監査ログをコミットさせない");
+  }
+}
+
 checkInfra();
 checkAiServiceDependencies();
+checkWorkflowPinning();
+checkAgentInstructions();
+checkAgentPermissions();
+checkPullRequestTemplate();
+checkAuditLogIgnored();
 
 if (errors.length > 0) {
   console.error("制約違反（AGENTS.md の「制約」を参照）:");

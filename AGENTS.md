@@ -76,3 +76,7 @@ npm run test:e2e       # Playwright（E2E）
 - コンポーネントのテストは `__tests__/components/*.test.tsx` に置き、ファイル先頭に `@jest-environment jsdom` を書く（testing-library を使う）。
 - Python サービスのテストは pytest。OpenAI API 呼び出しはモックすること（実 API をテストから叩かない）。
 - `ai-service/` の依存は最小限に保ち、重量級ライブラリ（pandas 等）を追加しない。
+
+## ガイドブックとの対応
+
+デジタル庁「AI駆動開発実践ガイドブック」(DS-930) のうち、本アプリで採用した項目と見送った項目は `docs/guidebook-mapping.md` にある。AI の利用箇所・利用ツール・入力してはならない情報は `docs/ai-usage.md`。PR を出すときは `.github/pull_request_template.md` のレビュー観点を確認する。

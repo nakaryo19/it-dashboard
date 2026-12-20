@@ -14,7 +14,11 @@
       "Read(./infra/**/*.tfvars)",
       "Bash(npx prisma migrate reset *)",
       "Bash(terraform destroy *)",
-      "Bash(terraform -chdir=* destroy *)"
+      "Bash(terraform -chdir=* destroy *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.npmrc)"
     ],
     "ask": [
       "Bash(terraform apply *)",
@@ -45,6 +49,16 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-edit.sh",
             "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/audit-bash.sh",
+            "timeout": 10
           }
         ]
       }

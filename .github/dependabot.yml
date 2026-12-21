@@ -6,6 +6,23 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # 同じ版にそろえる必要がある組み合わせは、1 本の PR にまとめる
+    # （react と react-dom は peer 依存のため、別々の PR では解決エラーになる）
+    groups:
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+      pg:
+        patterns:
+          - pg
+          - "@types/pg"
   - package-ecosystem: pip
     directory: /ai-service
     schedule:

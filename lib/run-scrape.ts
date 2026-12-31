@@ -9,6 +9,9 @@ import { sourcesOf } from "@/lib/genres";
 export async function runScrape() {
   const { success, failed, articles } = await scrapeAll();
 
+  // 同じ回で確認した記事は、同じ日時にそろえる
+  const now = new Date();
+
   const upserted = await Promise.all(
     articles.map((article) =>
       prisma.article.upsert({
@@ -20,11 +23,17 @@ export async function runScrape() {
           publishedAt: article.publishedAt,
           tags: article.tags,
           bodyText: article.bodyText ?? null,
+          firstSeenAt: now,
+          lastSeenAt: now,
+          sortAt: article.publishedAt ?? now,
         },
         update: {
           title: article.title,
           publishedAt: article.publishedAt,
           tags: article.tags,
+          lastSeenAt: now,
+          // 公開日時がない場合は、最初に確認した日時の位置に残す
+          ...(article.publishedAt ? { sortAt: article.publishedAt } : {}),
           // 本文を取得できなかった場合は既存の bodyText を保持する
           ...(article.bodyText !== undefined
             ? { bodyText: article.bodyText }

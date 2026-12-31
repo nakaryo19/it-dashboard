@@ -41,6 +41,43 @@ export function buildWhere({ source, status, genre }: ArticleFilter) {
   return where;
 }
 
+/** Trending で確認できなくなってから、一覧に残す日数。 */
+export const STALE_DAYS = 3;
+
+export const LIST_ORDER: Prisma.ArticleOrderByWithRelationInput[] = [
+  { sortAt: "desc" },
+  // id まで指定して、ページの境目で記事が重複したり抜けたりしないようにする
+  { id: "desc" },
+];
+
+/**
+ * 一覧用の条件。buildWhere に加えて、Trending で確認できなくなった
+ * 未読かつお気に入りでない記事を除く。検索では使わない。
+ */
+export async function buildListWhere(filter: ArticleFilter) {
+  const where = buildWhere(filter);
+
+  // 現在時刻を基準にすると、取得が止まったときに全部消えるため、最新の確認日時から数える
+  const { _max } = await prisma.article.aggregate({
+    where: { sourceType: "GITHUB_TRENDING" },
+    _max: { lastSeenAt: true },
+  });
+  if (!_max.lastSeenAt) return where;
+
+  const cutoff = new Date(
+    _max.lastSeenAt.getTime() - STALE_DAYS * 24 * 60 * 60 * 1000
+  );
+  return {
+    ...where,
+    NOT: {
+      sourceType: "GITHUB_TRENDING",
+      lastSeenAt: { lt: cutoff },
+      isRead: false,
+      isFavorite: false,
+    },
+  };
+}
+
 type ListQuery = {
   where: Record<string, unknown>;
   orderBy?: Prisma.ArticleFindManyArgs["orderBy"];
@@ -87,15 +124,14 @@ export function toPage(value: unknown): number {
 
 /** 一覧の1ページ分。大きすぎるページ番号は最後のページに丸める。 */
 export async function findArticlePage(filter: ArticleFilter, page: number) {
-  const where = buildWhere(filter);
+  const where = await buildListWhere(filter);
   const total = await prisma.article.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, totalPages);
 
   const articles = await findListArticles({
     where,
-    // id まで指定して、ページの境目で記事が重複したり抜けたりしないようにする
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    orderBy: LIST_ORDER,
     skip: (current - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
   });

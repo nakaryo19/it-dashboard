@@ -5,6 +5,7 @@ jest.mock("@/lib/prisma", () => ({
   prisma: {
     article: {
       findMany: jest.fn(),
+      aggregate: jest.fn(),
     },
   },
 }));
@@ -42,8 +43,11 @@ const MOCK_ARTICLES = [
   },
 ];
 
+const mockAggregate = prisma.article.aggregate as jest.Mock;
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAggregate.mockResolvedValue({ _max: { lastSeenAt: null } });
 });
 
 function makeRequest(queryString = "") {
@@ -51,6 +55,27 @@ function makeRequest(queryString = "") {
 }
 
 describe("GET /api/articles", () => {
+  test("並び順と鮮度の条件は一覧と同じ", async () => {
+    mockAggregate.mockResolvedValue({
+      _max: { lastSeenAt: new Date("2026-12-31T21:00:00Z") },
+    });
+    mockFindMany.mockResolvedValueOnce([]);
+
+    await GET(makeRequest());
+
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ sortAt: "desc" }, { id: "desc" }],
+        where: {
+          NOT: expect.objectContaining({
+            sourceType: "GITHUB_TRENDING",
+            lastSeenAt: { lt: new Date("2026-12-28T21:00:00Z") },
+          }),
+        },
+      })
+    );
+  });
+
   test("正常系: クエリなしで全記事を返す", async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindMany.mockResolvedValueOnce(MOCK_ARTICLES as any);

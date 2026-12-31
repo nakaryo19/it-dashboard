@@ -18,7 +18,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@types/pg": "^8.23.1",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "prisma": "^7.10.1",

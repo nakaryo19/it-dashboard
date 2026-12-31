@@ -45,6 +45,13 @@ model Article {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
+  /// 取得で最初に確認した日時。以後の取得では変えない。
+  firstSeenAt DateTime @default(now())
+  /// 取得で最後に確認した日時。GitHub Trending の鮮度の判定に使う。
+  lastSeenAt  DateTime @default(now())
+  /// 一覧の並び順。公開日時。ない記事は最初に確認した日時。
+  sortAt      DateTime @default(now())
+
   /// Qiita API v2 の body など、規約上取得が許容される本文。取得できないソースでは NULL。
   bodyText       String?
   /// pgvector の埋め込みベクトル。Prisma は vector 型を扱えないため読み書きは $queryRaw / psycopg で行う。

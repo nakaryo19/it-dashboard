@@ -121,6 +121,49 @@ describe("GET /api/cron/scrape: 取得", () => {
     expect(arg.update).not.toHaveProperty("bodyText");
   });
 
+  test("確認日時: 同じ回は同じ日時で、更新では firstSeenAt を変えない", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["ZENN", "GITHUB_TRENDING"],
+      failed: [],
+      articles: [
+        MOCK_ARTICLE,
+        {
+          ...MOCK_ARTICLE,
+          sourceType: "GITHUB_TRENDING",
+          url: "https://github.com/a/b",
+          publishedAt: null,
+        },
+      ],
+    } as ScrapeResult);
+    mockUpsert.mockResolvedValue({});
+
+    await GET(authorized());
+
+    const [zenn, github] = mockUpsert.mock.calls.map((c) => c[0]);
+    const now = zenn.create.lastSeenAt;
+    expect(now).toBeInstanceOf(Date);
+    expect(zenn.create).toMatchObject({
+      firstSeenAt: now,
+      sortAt: MOCK_ARTICLE.publishedAt,
+    });
+    expect(github.create).toMatchObject({
+      firstSeenAt: now,
+      lastSeenAt: now,
+      sortAt: now,
+    });
+    expect(zenn.update).toMatchObject({
+      lastSeenAt: now,
+      sortAt: MOCK_ARTICLE.publishedAt,
+    });
+    expect(github.update).toMatchObject({ lastSeenAt: now });
+    expect(github.update).not.toHaveProperty("sortAt");
+    for (const { update } of [zenn, github]) {
+      expect(update).not.toHaveProperty("firstSeenAt");
+      expect(update).not.toHaveProperty("isRead");
+      expect(update).not.toHaveProperty("isFavorite");
+    }
+  });
+
   test("AI・API連携の記事は、一般に保存済みなら分野へ移す", async () => {
     mockScrapeAll.mockResolvedValueOnce({
       success: ["AI_LLM", "ZENN"],

@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch";
 import { RANSOMWARE_TAG } from "@/lib/watchlist";
 import type { ScrapedArticle } from "./types";
 
@@ -18,7 +19,7 @@ interface KevItem {
 }
 
 export async function scrapeCisaKev(): Promise<ScrapedArticle[]> {
-  const res = await fetch(FEED_URL, {
+  const res = await fetchWithTimeout(FEED_URL, {
     headers: { "User-Agent": "it-dashboard/1.0" },
   });
   if (!res.ok) throw new Error(`CISA KEV error: ${res.status}`);

@@ -1,6 +1,7 @@
 /**
  * 「AI・API連携」ジャンルの情報源。分野が SourceType、情報源の名前はタグの先頭に入れる。
  */
+import { fetchWithTimeout } from "./fetch";
 import { parseFeedItems } from "./feed";
 import { normalizeBody } from "./qiita";
 import { ratedSinceQuery } from "./rating";
@@ -75,7 +76,7 @@ async function scrapeRankedZenn(
 }
 
 async function scrapeFeed(feed: Feed): Promise<ScrapedArticle[]> {
-  const res = await fetch(feed.url, { headers: HEADERS });
+  const res = await fetchWithTimeout(feed.url, { headers: HEADERS });
   if (!res.ok) throw new Error(`${feed.name} feed error: ${res.status}`);
 
   return parseFeedItems(await res.text()).map((item) => ({
@@ -120,7 +121,7 @@ async function scrapeAiQiita(
   name: string,
   query: string
 ): Promise<ScrapedArticle[]> {
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `https://qiita.com/api/v2/items?per_page=50&query=${encodeURIComponent(query)}`,
     { headers: HEADERS }
   );

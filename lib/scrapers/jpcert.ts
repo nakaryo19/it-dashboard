@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch";
 import { parseRdfItems } from "./rdf";
 import type { ScrapedArticle } from "./types";
 
@@ -10,7 +11,7 @@ const FEED_URL = "https://www.jpcert.or.jp/rss/jpcert-all.rdf";
 const TARGET_PATHS = ["/at/", "/newsflash/"];
 
 export async function scrapeJpcert(): Promise<ScrapedArticle[]> {
-  const res = await fetch(FEED_URL, {
+  const res = await fetchWithTimeout(FEED_URL, {
     headers: { "User-Agent": "it-dashboard/1.0" },
   });
   if (!res.ok) throw new Error(`JPCERT feed error: ${res.status}`);

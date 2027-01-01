@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch";
 import type { ScrapedArticle } from "./types";
 
 const TRENDING_URL = "https://github.com/trending";
@@ -43,7 +44,7 @@ function extractDescription(block: string): string | undefined {
 }
 
 export async function scrapeGitHubTrending(): Promise<ScrapedArticle[]> {
-  const res = await fetch(TRENDING_URL, {
+  const res = await fetchWithTimeout(TRENDING_URL, {
     headers: {
       "User-Agent":
         "Mozilla/5.0 (compatible; it-dashboard/1.0)",

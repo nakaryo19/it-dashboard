@@ -144,3 +144,19 @@ test("Zenn（一般）の失敗は「Zenn(トレンド)」として報告する"
     { source: "Zenn(トレンド)", error: "Zenn(トレンド) API error: 500" },
   ]);
 });
+
+test("時間切れの情報源は失敗に入り、他の記事は返る", async () => {
+  jest
+    .mocked(scrapeJpcert)
+    .mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+  jest
+    .mocked(scrapeZenn)
+    .mockResolvedValue([article("ZENN", "https://x.test/z")]);
+
+  const { failed, articles } = await scrapeAll();
+
+  expect(failed).toEqual([
+    { source: "JPCERT", error: expect.stringContaining("timeout") },
+  ]);
+  expect(articles).toEqual([article("ZENN", "https://x.test/z")]);
+});

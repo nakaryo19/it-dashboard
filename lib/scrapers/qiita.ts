@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch";
 import { parseFeedItems } from "./feed";
 import { ratedSinceQuery } from "./rating";
 import type { ScrapedArticle } from "./types";
@@ -33,7 +34,7 @@ export function normalizeBody(body: unknown): string | undefined {
  */
 export async function scrapeQiita(): Promise<ScrapedArticle[]> {
   const query = encodeURIComponent(ratedSinceQuery(7));
-  const res = await fetch(`${SEARCH_URL}${query}`, { headers: HEADERS });
+  const res = await fetchWithTimeout(`${SEARCH_URL}${query}`, { headers: HEADERS });
   if (!res.ok) throw new Error(`Qiita API error: ${res.status}`);
 
   const items: QiitaItem[] = await res.json();
@@ -64,7 +65,7 @@ function withoutQuery(url: string): string {
  * フィードにタグはなく、抜粋は本文ではないので bodyText には入れない。
  */
 export async function scrapeQiitaPopular(): Promise<ScrapedArticle[]> {
-  const res = await fetch(POPULAR_FEED_URL, { headers: HEADERS });
+  const res = await fetchWithTimeout(POPULAR_FEED_URL, { headers: HEADERS });
   if (!res.ok) throw new Error(`Qiita popular feed error: ${res.status}`);
 
   return parseFeedItems(await res.text()).map((item) => ({

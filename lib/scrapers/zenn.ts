@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch";
 import { MIN_RATING } from "./rating";
 import type { ScrapedArticle } from "./types";
 
@@ -27,7 +28,7 @@ export async function fetchRankedZenn(
   params: Record<string, string> = {}
 ): Promise<RankedZennArticle[]> {
   const query = new URLSearchParams({ ...params, count: "50" });
-  const res = await fetch(`${API_URL}?${query}`, { headers: HEADERS });
+  const res = await fetchWithTimeout(`${API_URL}?${query}`, { headers: HEADERS });
   if (!res.ok) throw new Error(`${name} API error: ${res.status}`);
 
   const { articles }: { articles: ZennArticle[] } = await res.json();

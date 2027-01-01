@@ -153,3 +153,90 @@ describe("GET /api/articles", () => {
     );
   });
 });
+
+describe("GET /api/articles: since と limit", () => {
+  const query = () => mockFindMany.mock.calls[0][0]!;
+
+  beforeEach(() => {
+    mockFindMany.mockResolvedValue([]);
+  });
+  afterEach(() => mockFindMany.mockReset());
+
+  test("since は最初の確認日時で絞り、他の条件と併用する", async () => {
+    await GET(
+      makeRequest("?source=ZENN&status=unread&since=2027-01-01T00:00:00Z")
+    );
+
+    expect(query().where).toEqual({
+      sourceType: "ZENN",
+      isRead: false,
+      firstSeenAt: { gte: new Date("2027-01-01T00:00:00Z") },
+    });
+  });
+
+  test.each(["%2B", "+"])("日本時間の + を %s と書いても同じ日時になる", async (plus) => {
+    await GET(makeRequest(`?since=2027-01-01T06:00:00${plus}09:00`));
+
+    expect(query().where).toMatchObject({
+      firstSeenAt: { gte: new Date("2026-12-31T21:00:00Z") },
+    });
+  });
+
+  test.each([
+    "since=",
+    "since=yesterday",
+    "since=2027-01-01",
+    "since=2027-01-01T00:00:00",
+    "since=2027-13-01T00:00:00Z",
+    "limit=",
+    "limit=0",
+    "limit=-1",
+    "limit=1.5",
+    "limit=abc",
+  ])("%s は 400 で、記事を読まない", async (params) => {
+    const res = await GET(makeRequest(`?${params}`));
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBeTruthy();
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["?limit=50", 50],
+    ["?limit=1000", 100],
+    ["", undefined],
+  ])("%s の取得件数は %s", async (params, take) => {
+    await GET(makeRequest(params));
+
+    expect(query().take).toBe(take);
+  });
+
+  test("決まった項目だけを読む", async () => {
+    await GET(makeRequest());
+
+    expect(Object.keys(query().select!).sort()).toEqual(
+      [
+        "id", "sourceType", "title", "url",
+        "publishedAt", "tags", "isRead", "isFavorite",
+      ].sort()
+    );
+  });
+
+  test("脆弱性は、先頭固定と残りを合わせて limit 件にする", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    mockFindMany.mockResolvedValueOnce([{ id: "a" }, { id: "b" }] as any);
+
+    await GET(makeRequest("?genre=vuln&limit=5"));
+
+    expect(mockFindMany.mock.calls.map(([q]) => q!.take)).toEqual([5, 3]);
+  });
+
+  test("先頭固定だけで limit に達したら、残りは読まない", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    mockFindMany.mockResolvedValueOnce([{ id: "a" }, { id: "b" }] as any);
+
+    await GET(makeRequest("?genre=vuln&limit=2"));
+
+    expect(mockFindMany).toHaveBeenCalledTimes(1);
+  });
+});

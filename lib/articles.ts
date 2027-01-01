@@ -135,15 +135,47 @@ function listSections(
   ];
 }
 
-/** ページに分けずに、一覧の条件と並びで全件を返す。 */
-export async function findAllArticles(filter: ArticleFilter) {
-  const where = await buildListWhere(filter);
-  const sections = await Promise.all(
-    listSections(where, filter).map((section) =>
-      findListArticles({ where: section, orderBy: LIST_ORDER })
-    )
-  );
-  return sections.flat();
+/** 記事 API が返す項目。 */
+const API_FIELDS = {
+  id: true,
+  sourceType: true,
+  title: true,
+  url: true,
+  publishedAt: true,
+  tags: true,
+  isRead: true,
+  isFavorite: true,
+} satisfies Prisma.ArticleSelect;
+
+type ApiArticle = Prisma.ArticleGetPayload<{ select: typeof API_FIELDS }>;
+
+/**
+ * 記事 API 用の取得。条件と並びは一覧と同じで、ページに分けない。
+ * since は、その日時以降に最初に確認した記事に絞る。
+ */
+export async function findApiArticles(
+  filter: ArticleFilter,
+  { since, limit }: { since?: Date; limit?: number } = {}
+): Promise<ApiArticle[]> {
+  const where = {
+    ...(await buildListWhere(filter)),
+    ...(since ? { firstSeenAt: { gte: since } } : {}),
+  };
+
+  const articles: ApiArticle[] = [];
+  for (const section of listSections(where, filter)) {
+    const take = limit === undefined ? undefined : limit - articles.length;
+    if (take === 0) break;
+    articles.push(
+      ...(await prisma.article.findMany({
+        where: section,
+        orderBy: LIST_ORDER,
+        take,
+        select: API_FIELDS,
+      }))
+    );
+  }
+  return articles;
 }
 
 type ListQuery = {

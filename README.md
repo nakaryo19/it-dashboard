@@ -148,6 +148,28 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<デプロイ先>/api/cron/
 
 デプロイ先: https://it-dashboard-six.vercel.app/
 
+## 外部から記事を読む（API）
+
+ダイジェストの生成など、外部から新着を読むための API です。認証は不要です。
+
+```bash
+# 指定した日時以降に集まった、一般ジャンルの未読を最大50件
+curl "https://<デプロイ先>/api/articles?genre=general&status=unread&since=2027-01-01T06:00:00%2B09:00&limit=50"
+
+# 直近の取得の日時と、失敗したソース
+curl "https://<デプロイ先>/api/status"
+```
+
+| パラメータ | 内容 |
+| --- | --- |
+| `genre` | `general`・`vuln`・`ai`。省略すると全ジャンル |
+| `source`・`status` | 画面の絞り込みと同じ（`status` は `unread`・`read`・`favorite`） |
+| `since` | 最初に取得した日時がこれ以降の記事。タイムゾーンつきの ISO 8601 |
+| `limit` | 最大件数。100を超える指定は100件になる。省略すると全件 |
+| `kev` | `all` で、関係しない CISA KEV も含める |
+
+前回読んだ `/api/status` の `lastScrapedAt` を次の `since` に使うと、その後に集まった記事だけを取得できます。
+
 ## プロジェクト構成
 
 ```

@@ -23,7 +23,7 @@ export default async function Home({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { source, status, q, genre, page } = await searchParams;
+  const { source, status, q, genre, page, kev } = await searchParams;
   const sourceStr = typeof source === "string" ? source : undefined;
   const statusStr = typeof status === "string" ? status : undefined;
   const owner = await isOwner();
@@ -32,7 +32,12 @@ export default async function Home({
 
   const genreKey = toGenre(genre);
 
-  const filter = { source: sourceStr, status: statusStr, genre: genreKey };
+  const filter = {
+    source: sourceStr,
+    status: statusStr,
+    genre: genreKey,
+    kev: typeof kev === "string" ? kev : undefined,
+  };
 
   let articles: Article[] = [];
   let searchError: string | null = null;

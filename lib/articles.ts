@@ -7,6 +7,7 @@ import type { SourceType } from "@/app/generated/prisma/enums";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { hasDescription } from "@/lib/article-view";
 import { GENRES, sourcesOf, type Genre } from "@/lib/genres";
+import { RANSOMWARE_TAG } from "@/lib/watchlist";
 
 const ALL_SOURCES: SourceType[] = (Object.keys(GENRES) as Genre[]).flatMap(
   sourcesOf
@@ -17,6 +18,8 @@ export interface ArticleFilter {
   status?: string | null;
   /** 指定しなければジャンルで絞らない。 */
   genre?: Genre;
+  /** "all" なら、関係しない CISA KEV も一覧に出す。 */
+  kev?: string | null;
 }
 
 /** 不正な値は無視して、指定された条件だけを where に積む。 */
@@ -50,32 +53,97 @@ export const LIST_ORDER: Prisma.ArticleOrderByWithRelationInput[] = [
   { id: "desc" },
 ];
 
-/**
- * 一覧用の条件。buildWhere に加えて、Trending で確認できなくなった
- * 未読かつお気に入りでない記事を除く。検索では使わない。
- */
-export async function buildListWhere(filter: ArticleFilter) {
-  const where = buildWhere(filter);
+/** ウォッチリストに該当する脆弱性を、先頭に固定する日数。 */
+export const PIN_DAYS = 7;
+
+const daysBefore = (date: Date, days: number) =>
+  new Date(date.getTime() - days * 24 * 60 * 60 * 1000);
+
+/** 絞り込みの結果に CISA KEV が含まれうるか。 */
+function includesKev({ sourceType }: Record<string, unknown>): boolean {
+  if (sourceType === undefined) return true;
+  const types =
+    typeof sourceType === "string"
+      ? [sourceType]
+      : (sourceType as { in: string[] }).in;
+  return types.includes("CISA_KEV");
+}
+
+/** 通常の一覧から外す記事の条件。既読とお気に入りは外さない。 */
+async function hiddenConditions(
+  where: Record<string, unknown>,
+  { kev }: ArticleFilter
+) {
+  const untouched = { isRead: false, isFavorite: false };
+  const hidden: Prisma.ArticleWhereInput[] = [];
 
   // 現在時刻を基準にすると、取得が止まったときに全部消えるため、最新の確認日時から数える
   const { _max } = await prisma.article.aggregate({
     where: { sourceType: "GITHUB_TRENDING" },
     _max: { lastSeenAt: true },
   });
-  if (!_max.lastSeenAt) return where;
-
-  const cutoff = new Date(
-    _max.lastSeenAt.getTime() - STALE_DAYS * 24 * 60 * 60 * 1000
-  );
-  return {
-    ...where,
-    NOT: {
+  if (_max.lastSeenAt) {
+    hidden.push({
       sourceType: "GITHUB_TRENDING",
-      lastSeenAt: { lt: cutoff },
-      isRead: false,
-      isFavorite: false,
-    },
+      lastSeenAt: { lt: daysBefore(_max.lastSeenAt, STALE_DAYS) },
+      ...untouched,
+    });
+  }
+
+  if (kev !== "all" && includesKev(where)) {
+    hidden.push({
+      sourceType: "CISA_KEV",
+      watchTerms: { isEmpty: true },
+      NOT: { tags: { has: RANSOMWARE_TAG } },
+      ...untouched,
+    });
+  }
+
+  return hidden;
+}
+
+/**
+ * 一覧用の条件。buildWhere に加えて、Trending で確認できなくなった記事と、
+ * 関係しない CISA KEV を除く。検索では使わない。
+ */
+export async function buildListWhere(filter: ArticleFilter) {
+  const where = buildWhere(filter);
+  const hidden = await hiddenConditions(where, filter);
+  return hidden.length
+    ? { ...where, AND: hidden.map((NOT) => ({ NOT })) }
+    : where;
+}
+
+/**
+ * 一覧の並びを、先に表示するまとまりに分ける。脆弱性ジャンルでは、
+ * 直近の該当記事とそれ以外の2つ。他のジャンルは分けない。
+ */
+function listSections(
+  where: Record<string, unknown>,
+  { genre }: ArticleFilter
+): Record<string, unknown>[] {
+  if (genre !== "vuln") return [where];
+
+  const pinned: Prisma.ArticleWhereInput = {
+    watchTerms: { isEmpty: false },
+    sortAt: { gte: daysBefore(new Date(), PIN_DAYS) },
   };
+  const and = (where.AND ?? []) as Prisma.ArticleWhereInput[];
+  return [
+    { ...where, AND: [...and, pinned] },
+    { ...where, AND: [...and, { NOT: pinned }] },
+  ];
+}
+
+/** ページに分けずに、一覧の条件と並びで全件を返す。 */
+export async function findAllArticles(filter: ArticleFilter) {
+  const where = await buildListWhere(filter);
+  const sections = await Promise.all(
+    listSections(where, filter).map((section) =>
+      findListArticles({ where: section, orderBy: LIST_ORDER })
+    )
+  );
+  return sections.flat();
 }
 
 type ListQuery = {
@@ -129,12 +197,31 @@ export async function findArticlePage(filter: ArticleFilter, page: number) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, totalPages);
 
-  const articles = await findListArticles({
-    where,
-    orderBy: LIST_ORDER,
-    skip: (current - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
-  });
+  // まとまりをまたいで、ページの skip と take を割り振る
+  const sections = listSections(where, filter);
+  const articles: Awaited<ReturnType<typeof findListArticles>> = [];
+  let skip = (current - 1) * PAGE_SIZE;
+  for (const [i, section] of sections.entries()) {
+    const take = PAGE_SIZE - articles.length;
+    if (take === 0) break;
+    // 最後のまとまりは件数を数えなくても読める
+    if (i < sections.length - 1) {
+      const size = await prisma.article.count({ where: section });
+      if (skip >= size) {
+        skip -= size;
+        continue;
+      }
+    }
+    articles.push(
+      ...(await findListArticles({
+        where: section,
+        orderBy: LIST_ORDER,
+        skip,
+        take,
+      }))
+    );
+    skip = 0;
+  }
 
   return { articles, total, page: current, totalPages };
 }

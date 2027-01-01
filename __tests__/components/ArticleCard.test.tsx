@@ -58,3 +58,13 @@ describe("ArticleCard の説明文表示", () => {
     expect(screen.queryByText("全文の本文")).toBeNull();
   });
 });
+
+test("ウォッチリストの該当名を表示し、該当がなければ出さない", () => {
+  renderCard({ sourceType: "JPCERT", watchTerms: ["PHP", "AWS"] });
+  expect(screen.getByTestId("watch-terms").textContent).toBe("対象: PHP・AWS");
+});
+
+test("該当がない記事には出さない", () => {
+  renderCard({ sourceType: "JPCERT", watchTerms: [] });
+  expect(screen.queryByTestId("watch-terms")).toBeNull();
+});

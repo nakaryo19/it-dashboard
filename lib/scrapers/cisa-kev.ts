@@ -1,3 +1,4 @@
+import { RANSOMWARE_TAG } from "@/lib/watchlist";
 import type { ScrapedArticle } from "./types";
 
 const FEED_URL =
@@ -40,7 +41,7 @@ export async function scrapeCisaKev(): Promise<ScrapedArticle[]> {
       publishedAt: new Date(v.dateAdded),
       tags: [
         // カードはタグを5件までしか出さないので、重要なものを先に置く
-        ...(v.knownRansomwareCampaignUse === "Known" ? ["ランサムウェア悪用"] : []),
+        ...(v.knownRansomwareCampaignUse === "Known" ? [RANSOMWARE_TAG] : []),
         ...new Set([v.vendorProject, v.product]),
       ],
       bodyText: v.shortDescription?.trim() || undefined,

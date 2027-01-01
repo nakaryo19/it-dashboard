@@ -17,6 +17,7 @@ export default function FilterBar() {
   const source = searchParams.get("source") ?? "";
   const status = searchParams.get("status") ?? "";
 
+  const showAllKev = searchParams.get("kev") === "all";
   const genre = toGenre(searchParams.get("genre"));
   const sources = [{ value: "", label: "すべて" }, ...GENRES[genre].sources];
 
@@ -25,6 +26,7 @@ export default function FilterBar() {
     // ソースはジャンルごとに異なるので解除する。状態と検索語は保つ。
     params.delete("source");
     params.delete("page");
+    params.delete("kev");
     if (next === DEFAULT_GENRE) {
       params.delete("genre");
     } else {
@@ -110,6 +112,20 @@ export default function FilterBar() {
           ))}
         </div>
       </div>
+      {genre === "vuln" && (
+        <button
+          onClick={() => update("kev", showAllKev ? "" : "all")}
+          data-testid="kev-toggle"
+          aria-pressed={showAllKev}
+          className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            showAllKev
+              ? "bg-blue-600 text-white"
+              : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+          }`}
+        >
+          KEV をすべて表示
+        </button>
+      )}
     </div>
   );
 }

@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildListWhere, findListArticles, LIST_ORDER } from "@/lib/articles";
+import { findAllArticles } from "@/lib/articles";
 import { toGenre } from "@/lib/genres";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const genre = searchParams.get("genre");
-  const where = await buildListWhere({
+  const articles = await findAllArticles({
     source: searchParams.get("source"),
     status: searchParams.get("status"),
     genre: genre === null ? undefined : toGenre(genre),
-  });
-
-  const articles = await findListArticles({
-    where,
-    orderBy: LIST_ORDER,
+    kev: searchParams.get("kev"),
   });
 
   return NextResponse.json(articles);

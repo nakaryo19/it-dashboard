@@ -267,3 +267,75 @@ describe("GET /api/cron/scrape: 取得", () => {
     expect((await res.json()).error).toBe("Unexpected error");
   });
 });
+
+describe("GET /api/cron/scrape: 保存の分割と失敗", () => {
+  const authorized = () => request("Bearer test-secret");
+  const scraped = (articles: object[]) =>
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["ZENN"],
+      failed: [],
+      articles,
+    } as ScrapeResult);
+  const many = (n: number, sourceType = "ZENN") =>
+    Array.from({ length: n }, (_, i) => ({
+      ...MOCK_ARTICLE,
+      sourceType,
+      url: `https://x.test/${sourceType}/${i}`,
+    }));
+
+  afterEach(() => mockUpsert.mockReset());
+
+  test("同時に実行する保存は20件までで、全件を保存する", async () => {
+    let running = 0;
+    let peak = 0;
+    mockUpsert.mockImplementation(async () => {
+      peak = Math.max(peak, ++running);
+      await new Promise((resolve) => setImmediate(resolve));
+      running--;
+    });
+    scraped(many(45));
+
+    const body = await (await GET(authorized())).json();
+
+    expect(peak).toBe(20);
+    expect(mockUpsert).toHaveBeenCalledTimes(45);
+    expect(body.count).toBe(45);
+  });
+
+  test("一部の保存に失敗しても残りを保存し、情報源ごとに記録する", async () => {
+    const broken = [
+      "https://x.test/ZENN/1",
+      "https://x.test/IPA/0",
+      "https://x.test/IPA/2",
+    ];
+    mockUpsert.mockImplementation(async ({ where }) => {
+      if (broken.includes(where.url)) throw new Error("invalid value");
+    });
+    scraped([...many(25), ...many(3, "IPA")]);
+
+    const res = await GET(authorized());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(mockUpsert).toHaveBeenCalledTimes(28);
+    expect(body).toEqual({
+      success: ["ZENN"],
+      failed: [
+        { source: "ZENN の保存（1件）", error: "invalid value" },
+        { source: "IPA の保存（2件）", error: "invalid value" },
+      ],
+      count: 25,
+    });
+    expect(mockCreateRun).toHaveBeenCalledWith({ data: body });
+  });
+
+  test("全件の保存に失敗したら 500", async () => {
+    mockUpsert.mockRejectedValue(new Error("db down"));
+    scraped(many(3));
+
+    const res = await GET(authorized());
+
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("db down");
+  });
+});

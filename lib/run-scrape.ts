@@ -5,6 +5,25 @@
 import { scrapeAll } from "@/lib/scrapers";
 import { prisma } from "@/lib/prisma";
 import { sourcesOf } from "@/lib/genres";
+import { matchWatchlist } from "@/lib/watchlist";
+
+/**
+ * 脆弱性の全記事を判定し直す。フィードから消えた記事や、ウォッチリストの変更にも追従する。
+ */
+async function refreshWatchTerms() {
+  const rows = await prisma.article.findMany({
+    where: { sourceType: { in: sourcesOf("vuln") } },
+    select: { id: true, title: true, tags: true, watchTerms: true },
+  });
+  await Promise.all(
+    rows.flatMap((row) => {
+      const watchTerms = matchWatchlist(row.title, row.tags);
+      return watchTerms.join() === row.watchTerms.join()
+        ? []
+        : [prisma.article.update({ where: { id: row.id }, data: { watchTerms } })];
+    })
+  );
+}
 
 export async function runScrape() {
   const { success, failed, articles } = await scrapeAll();
@@ -55,6 +74,8 @@ export async function runScrape() {
       data: { sourceType: category },
     });
   }
+
+  await refreshWatchTerms();
 
   const result = { success, failed, count: upserted.length };
 

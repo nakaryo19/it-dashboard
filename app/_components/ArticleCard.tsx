@@ -65,6 +65,14 @@ export default function ArticleCard({
           >
             {badge.label}
           </span>
+          {Boolean(article.watchTerms?.length) && (
+            <span
+              data-testid="watch-terms"
+              className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white"
+            >
+              対象: {article.watchTerms.join("・")}
+            </span>
+          )}
           {publishedDate && (
             <span className="text-xs text-zinc-400">{publishedDate}</span>
           )}

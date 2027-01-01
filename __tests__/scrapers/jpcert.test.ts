@@ -15,12 +15,14 @@ const rdf = (items: string) => `<?xml version="1.0"?>
 afterEach(() => jest.restoreAllMocks());
 
 describe("scrapeJpcert", () => {
-  test("注意喚起をマッピングし、Weekly Report は除く", async () => {
+  test("注意喚起と CyberNewsFlash を残し、それ以外は除く", async () => {
     jest.spyOn(global, "fetch").mockResolvedValueOnce(
       new Response(
         rdf(
           item("/at/2026/at260039.html", "注意喚起: A &amp; B") +
-            item("/wr/2026/wr261209.html#1", "Weekly Report: C")
+            item("/wr/2026/wr261209.html#1", "Weekly Report: C") +
+            item("/newsflash/2026121801.html", "CyberNewsFlash: PHP") +
+            item("/event/2026/a.html", "イベント")
         )
       )
     );
@@ -33,7 +35,14 @@ describe("scrapeJpcert", () => {
         publishedAt: new Date("2026-12-11T04:30:00Z"),
         tags: [],
       },
+      expect.objectContaining({
+        url: "https://www.jpcert.or.jp/newsflash/2026121801.html",
+      }),
     ]);
+    expect(fetch).toHaveBeenCalledWith(
+      "https://www.jpcert.or.jp/rss/jpcert-all.rdf",
+      expect.anything()
+    );
   });
 
   test("item が1件だけでも取得できる", async () => {

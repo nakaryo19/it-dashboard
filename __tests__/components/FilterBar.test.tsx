@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import FilterBar from "@/app/_components/FilterBar";
 
@@ -80,5 +80,24 @@ describe("FilterBar のジャンル切替", () => {
     await userEvent.click(screen.getByTestId("source-filter-IPA"));
 
     expect(pushed()).toEqual({ genre: "vuln", source: "IPA" });
+  });
+});
+
+describe("FilterBar の KEV 切替", () => {
+  test("脆弱性ジャンルだけに表示する", () => {
+    renderAt("genre=ai");
+
+    expect(screen.queryByTestId("kev-toggle")).toBeNull();
+  });
+
+  test("押すと kev=all にして1ページ目に戻り、もう一度で解除する", async () => {
+    renderAt("genre=vuln&page=2");
+    await userEvent.click(screen.getByTestId("kev-toggle"));
+    expect(pushed()).toEqual({ genre: "vuln", kev: "all" });
+
+    cleanup();
+    renderAt("genre=vuln&kev=all");
+    await userEvent.click(screen.getByTestId("kev-toggle"));
+    expect(pushed()).toEqual({ genre: "vuln" });
   });
 });

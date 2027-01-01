@@ -4,7 +4,12 @@ import type { ScrapeResult } from "@/lib/scrapers";
 jest.mock("@/lib/scrapers", () => ({ scrapeAll: jest.fn() }));
 jest.mock("@/lib/prisma", () => ({
   prisma: {
-    article: { upsert: jest.fn(), updateMany: jest.fn() },
+    article: {
+      upsert: jest.fn(),
+      updateMany: jest.fn(),
+      findMany: jest.fn(),
+      update: jest.fn(),
+    },
     scrapeRun: { create: jest.fn() },
   },
 }));
@@ -36,6 +41,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   process.env = { ...OLD_ENV, CRON_SECRET: "test-secret" };
   mockCreateRun.mockResolvedValue({});
+  (prisma.article.findMany as jest.Mock).mockResolvedValue([]);
 });
 
 afterAll(() => {
@@ -162,6 +168,37 @@ describe("GET /api/cron/scrape: 取得", () => {
       expect(update).not.toHaveProperty("isRead");
       expect(update).not.toHaveProperty("isFavorite");
     }
+  });
+
+  test("脆弱性の全記事を判定し直し、変わった行だけ更新する", async () => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: [],
+      failed: [],
+      articles: [],
+    } as ScrapeResult);
+    const row = (id: string, title: string, watchTerms: string[]) => ({
+      id,
+      title,
+      tags: [],
+      watchTerms,
+    });
+    (prisma.article.findMany as jest.Mock).mockResolvedValueOnce([
+      row("new", "PHPの脆弱性", []),
+      row("same", "AWSの脆弱性", ["AWS"]),
+      row("removed", "別の脆弱性", ["PHP"]),
+    ]);
+
+    await GET(authorized());
+
+    expect(prisma.article.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { sourceType: { in: ["JPCERT", "IPA", "CISA_KEV"] } },
+      })
+    );
+    expect((prisma.article.update as jest.Mock).mock.calls).toEqual([
+      [{ where: { id: "new" }, data: { watchTerms: ["PHP"] } }],
+      [{ where: { id: "removed" }, data: { watchTerms: [] } }],
+    ]);
   });
 
   test("AI・API連携の記事は、一般に保存済みなら分野へ移す", async () => {

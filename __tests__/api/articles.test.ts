@@ -67,10 +67,15 @@ describe("GET /api/articles", () => {
       expect.objectContaining({
         orderBy: [{ sortAt: "desc" }, { id: "desc" }],
         where: {
-          NOT: expect.objectContaining({
-            sourceType: "GITHUB_TRENDING",
-            lastSeenAt: { lt: new Date("2026-12-28T21:00:00Z") },
-          }),
+          AND: [
+            {
+              NOT: expect.objectContaining({
+                sourceType: "GITHUB_TRENDING",
+                lastSeenAt: { lt: new Date("2026-12-28T21:00:00Z") },
+              }),
+            },
+            { NOT: expect.objectContaining({ sourceType: "CISA_KEV" }) },
+          ],
         },
       })
     );
@@ -80,7 +85,7 @@ describe("GET /api/articles", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindMany.mockResolvedValueOnce(MOCK_ARTICLES as any);
 
-    const res = await GET(makeRequest());
+    const res = await GET(makeRequest("?kev=all"));
     const body = await res.json();
 
     expect(res.status).toBe(200);
@@ -108,7 +113,7 @@ describe("GET /api/articles", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindMany.mockResolvedValueOnce([MOCK_ARTICLES[0]] as any);
 
-    await GET(makeRequest("?status=unread"));
+    await GET(makeRequest("?status=unread&kev=all"));
 
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { isRead: false } })
@@ -119,7 +124,7 @@ describe("GET /api/articles", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindMany.mockResolvedValueOnce([MOCK_ARTICLES[1]] as any);
 
-    await GET(makeRequest("?status=read"));
+    await GET(makeRequest("?status=read&kev=all"));
 
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { isRead: true } })
@@ -130,7 +135,7 @@ describe("GET /api/articles", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindMany.mockResolvedValueOnce([MOCK_ARTICLES[1]] as any);
 
-    await GET(makeRequest("?status=favorite"));
+    await GET(makeRequest("?status=favorite&kev=all"));
 
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { isFavorite: true } })
@@ -141,7 +146,7 @@ describe("GET /api/articles", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockFindMany.mockResolvedValueOnce(MOCK_ARTICLES as any);
 
-    await GET(makeRequest("?source=INVALID"));
+    await GET(makeRequest("?source=INVALID&kev=all"));
 
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: {} })

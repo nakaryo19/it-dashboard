@@ -101,3 +101,48 @@ describe("scrapeHackerNews", () => {
     );
   });
 });
+
+describe("scrapeHackerNews: 個別の記事の失敗", () => {
+  const story = (id: number, url?: string) =>
+    Response.json({ id, type: "story", title: `story ${id}`, url, time: 1, score: 1 });
+
+  /** 記事ごとの応答を指定する。 */
+  function mockItems(items: Record<number, () => Response>) {
+    jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const id = input.toString().match(/item\/(\d+)\.json/)?.[1];
+      return id ? items[Number(id)]() : Response.json(Object.keys(items).map(Number));
+    });
+  }
+
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  test.each<[string, () => Response]>([
+    ["HTTP エラー", () => new Response(null, { status: 500 })],
+    ["例外", () => { throw new Error("timeout"); }],
+    ["削除済み（null）", () => Response.json(null)],
+  ])("1件が%sでも、残りを返してログに残す", async (_name, broken) => {
+    mockItems({ 1: () => story(1, "https://x.test/1"), 2: broken });
+
+    const articles = await scrapeHackerNews();
+
+    expect(articles.map((a) => a.url)).toEqual(["https://x.test/1"]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("1 件"), expect.anything());
+  });
+
+  test("全件を取得できなければスローする", async () => {
+    const broken = () => new Response(null, { status: 503 });
+    mockItems({ 1: broken, 2: broken });
+
+    await expect(scrapeHackerNews()).rejects.toThrow("HN item error: 503");
+  });
+
+  test("URL のない記事だけなら、失敗にせず空を返す", async () => {
+    mockItems({ 1: () => story(1) });
+
+    expect(await scrapeHackerNews()).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

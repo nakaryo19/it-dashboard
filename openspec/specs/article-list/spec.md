@@ -54,12 +54,16 @@
 - **THEN** その記事の本文は応答に含まれない
 
 #### Scenario: 説明文を表示するソース
-- **WHEN** GitHub Trending または CISA KEV の記事を返す
+- **WHEN** ページまたは `/api/search` が GitHub Trending または CISA KEV の記事を返す
 - **THEN** `bodyText` が含まれ、説明文が表示される
 
 #### Scenario: 既読・お気に入りの切替
 - **WHEN** PATCH が更新後の記事を返す
 - **THEN** 一覧と同じ条件で `bodyText` が含まれ、切替後も説明文の表示が変わらない
+
+#### Scenario: 記事 API
+- **WHEN** `/api/articles` が GitHub Trending または CISA KEV の記事を返す
+- **THEN** `bodyText` は含まれない
 
 ### Requirement: 記事一覧を50件ずつ表示できる
 システムは記事一覧を1ページ50件までで表示し、「前へ」「次へ」で移動できなければならない（SHALL）。ページ番号は URL の `page` パラメータで管理する。セマンティック検索の結果は対象外とする。
@@ -100,7 +104,7 @@
 - **THEN** 「未取得」と表示される
 
 ### Requirement: 一覧は公開日時か最初の確認日時の新しい順に並べる
-システムは一覧と `/api/articles` の記事を、公開日時の降順に並べなければならない（SHALL）。公開日時のない記事は、最初に確認した日時を公開日時の代わりに使う。公開日時がないことを理由に、先頭や末尾へまとめてはならない（SHALL NOT）。
+システムは一覧と `/api/articles` の記事を、公開日時の降順に並べなければならない（SHALL）。ただし脆弱性ジャンルでは、`vuln-watchlist` の先頭固定を先に適用する。公開日時のない記事は、最初に確認した日時を公開日時の代わりに使う。公開日時がないことを理由に、先頭や末尾へまとめてはならない（SHALL NOT）。
 
 #### Scenario: 公開日時のない記事が混ざる
 - **WHEN** 昨日最初に確認した GitHub Trending の記事と、今日公開の Zenn の記事、3日前公開の Qiita の記事がある

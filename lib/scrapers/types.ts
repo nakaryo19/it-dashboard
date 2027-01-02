@@ -10,6 +10,13 @@ export type SourceType =
   | "AI_LLM"
   | "AI_DEVTOOLS";
 
+export type ScoreUnit = "LIKES" | "STOCKS" | "POINTS" | "STARS_TODAY";
+
+export interface Score {
+  value: number;
+  unit: ScoreUnit;
+}
+
 export interface ScrapedArticle {
   sourceType: SourceType;
   title: string;
@@ -22,4 +29,6 @@ export interface ScrapedArticle {
    * 取得できない・空の場合は undefined。
    */
   bodyText?: string;
+  /** 情報源での評価値。取れない場合は undefined。 */
+  score?: Score;
 }

@@ -76,6 +76,7 @@ describe("AI・API連携のフィード", () => {
         url: "https://zenn.dev/u/articles/good",
         publishedAt: new Date("2026-12-14T00:00:00Z"),
         tags: ["Zenn", "mcp"],
+        score: { value: 3, unit: "LIKES" },
       },
     ]);
     expect(String(fetchSpy.mock.calls[0][0])).toContain(
@@ -104,6 +105,7 @@ describe("AI・API連携のフィード", () => {
       created_at: "2026-12-14T09:00:00+09:00",
       tags: [{ name: tag }],
       body: "本文",
+      stocks_count: 7,
     });
     const fetchSpy = mockResponse(
       JSON.stringify([item("k", "Kong"), item("m", "MCP")])
@@ -114,6 +116,7 @@ describe("AI・API連携のフィード", () => {
     expect(articles.map((a) => a.sourceType)).toEqual(["AI_GATEWAY", "AI_LLM"]);
     expect(articles[0].tags).toEqual(["Qiita", "Kong"]);
     expect(articles[0].bodyText).toBe("本文");
+    expect(articles[0].score).toEqual({ value: 7, unit: "STOCKS" });
     expect(decodeURIComponent(String(fetchSpy.mock.calls[0][0]))).toContain(
       "query=tag:Kong OR tag:APIGateway OR tag:MuleSoft"
     );

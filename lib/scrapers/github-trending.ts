@@ -1,5 +1,6 @@
 import { fetchWithTimeout } from "./fetch";
-import type { ScrapedArticle } from "./types";
+import { toScore } from "./score";
+import type { ScrapedArticle, Score } from "./types";
 
 const TRENDING_URL = "https://github.com/trending";
 
@@ -43,6 +44,14 @@ function extractDescription(block: string): string | undefined {
   return text || undefined;
 }
 
+/** 「1,564 stars today」の数を取り出す。表記がなければ undefined。 */
+function extractStarsToday(block: string): Score | undefined {
+  const match = block.match(/([\d,]+)\s+stars?\s+today/i);
+  return match
+    ? toScore(Number(match[1].replace(/,/g, "")), "STARS_TODAY")
+    : undefined;
+}
+
 export async function scrapeGitHubTrending(): Promise<ScrapedArticle[]> {
   const res = await fetchWithTimeout(TRENDING_URL, {
     headers: {
@@ -84,7 +93,13 @@ export async function scrapeGitHubTrending(): Promise<ScrapedArticle[]> {
       publishedAt: null,
       tags,
       bodyText: extractDescription(block),
+      score: extractStarsToday(block),
     });
+  }
+
+  // ページの表記が変わると静かに消えるので、気づけるようにする
+  if (articles.length > 0 && articles.every((a) => !a.score)) {
+    console.warn("GitHub Trending: スターの増加数を読み取れませんでした");
   }
 
   return articles;

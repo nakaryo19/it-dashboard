@@ -1,6 +1,7 @@
 import { fetchWithTimeout } from "./fetch";
 import { parseFeedItems } from "./feed";
 import { ratedSinceQuery } from "./rating";
+import { toScore } from "./score";
 import type { ScrapedArticle } from "./types";
 
 const HEADERS = { "User-Agent": "it-dashboard/1.0" };
@@ -16,6 +17,7 @@ interface QiitaItem {
   tags: { name: string }[];
   /** Markdown 形式の本文。API v2 の items レスポンスに含まれる。 */
   body?: unknown;
+  stocks_count?: unknown;
 }
 
 /**
@@ -45,6 +47,7 @@ export async function scrapeQiita(): Promise<ScrapedArticle[]> {
     publishedAt: new Date(item.created_at),
     tags: item.tags.map((t) => t.name),
     bodyText: normalizeBody(item.body),
+    score: toScore(item.stocks_count, "STOCKS"),
   }));
 }
 

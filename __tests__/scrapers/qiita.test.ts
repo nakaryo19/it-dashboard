@@ -190,3 +190,14 @@ describe("scrapeQiitaPopular", () => {
     );
   });
 });
+
+test("評価値: ストック数を入れ、なければ記事だけを返す", async () => {
+  mockFetchJson([{ ...MOCK_ITEMS[0], stocks_count: 12 }, MOCK_ITEMS[1]]);
+
+  const articles = await scrapeQiita();
+
+  expect(articles.map((a) => a.score)).toEqual([
+    { value: 12, unit: "STOCKS" },
+    undefined,
+  ]);
+});

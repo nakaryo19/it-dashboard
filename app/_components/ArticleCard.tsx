@@ -1,6 +1,7 @@
 "use client";
 
 import type { Article } from "@/app/generated/prisma/browser";
+import type { ScoreUnit } from "@/lib/scrapers/types";
 import { hasDescription } from "@/lib/article-view";
 
 const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
@@ -14,6 +15,20 @@ const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
   AI_GATEWAY: { label: "AI Gateway・API", className: "bg-teal-100 text-teal-800" },
   AI_LLM: { label: "MCP・LLM", className: "bg-indigo-100 text-indigo-700" },
   AI_DEVTOOLS: { label: "開発ツール", className: "bg-pink-100 text-pink-700" },
+};
+
+const SCORE_LABEL: Record<
+  ScoreUnit,
+  { format: (count: string) => string; title: string }
+> = {
+  LIKES: { format: (n) => `いいね ${n}`, title: "Zenn のいいね数" },
+  STOCKS: { format: (n) => `ストック ${n}`, title: "Qiita のストック数" },
+  POINTS: { format: (n) => `${n} points`, title: "Hacker News のポイント" },
+  // Trending から外れた後も残るので、「今日」とは書かない
+  STARS_TODAY: {
+    format: (n) => `★ +${n}/日`,
+    title: "Trending で最後に確認した日のスター増加数",
+  },
 };
 
 interface Props {
@@ -34,6 +49,8 @@ export default function ArticleCard({
     label: article.sourceType,
     className: "bg-zinc-100 text-zinc-600",
   };
+
+  const score = article.scoreUnit ? SCORE_LABEL[article.scoreUnit] : null;
 
   const handleTitleClick = () => {
     if (!readOnly && !article.isRead) {
@@ -75,6 +92,15 @@ export default function ArticleCard({
           )}
           {publishedDate && (
             <span className="text-xs text-zinc-400">{publishedDate}</span>
+          )}
+          {score && Boolean(article.sourceScore) && (
+            <span
+              data-testid="source-score"
+              title={score.title}
+              className="text-xs text-zinc-500"
+            >
+              {score.format(article.sourceScore!.toLocaleString("ja-JP"))}
+            </span>
           )}
         </div>
         {readOnly ? (

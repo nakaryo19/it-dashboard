@@ -1,5 +1,6 @@
 import { fetchWithTimeout } from "./fetch";
 import { MIN_RATING } from "./rating";
+import { toScore } from "./score";
 import type { ScrapedArticle } from "./types";
 
 const API_URL = "https://zenn.dev/api/articles";
@@ -12,11 +13,10 @@ interface ZennArticle {
   liked_count: number;
 }
 
-export interface RankedZennArticle {
-  title: string;
-  url: string;
-  publishedAt: Date;
-}
+export type RankedZennArticle = Pick<
+  ScrapedArticle,
+  "title" | "url" | "publishedAt" | "score"
+>;
 
 /**
  * Zenn の記事一覧 API から、いいねが MIN_RATING 以上の記事を取る。
@@ -38,6 +38,7 @@ export async function fetchRankedZenn(
       title: a.title,
       url: `https://zenn.dev${a.path}`,
       publishedAt: new Date(a.published_at),
+      score: toScore(a.liked_count, "LIKES"),
     }));
 }
 

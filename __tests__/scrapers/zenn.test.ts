@@ -41,6 +41,7 @@ describe("scrapeZenn（一般）", () => {
       url: "https://zenn.dev/user/articles/popular",
       publishedAt: new Date("2026-12-14T00:00:00Z"),
       tags: [],
+      score: { value: 120, unit: "LIKES" },
     });
   });
 

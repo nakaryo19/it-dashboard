@@ -5,6 +5,7 @@ import { fetchWithTimeout } from "./fetch";
 import { parseFeedItems } from "./feed";
 import { normalizeBody } from "./qiita";
 import { ratedSinceQuery } from "./rating";
+import { toScore } from "./score";
 import { fetchRankedZenn } from "./zenn";
 import type { ScrapedArticle, SourceType } from "./types";
 
@@ -115,6 +116,7 @@ interface QiitaItem {
   created_at: string;
   tags: { name: string }[];
   body?: unknown;
+  stocks_count?: unknown;
 }
 
 async function scrapeAiQiita(
@@ -139,6 +141,7 @@ async function scrapeAiQiita(
       publishedAt: new Date(item.created_at),
       tags: ["Qiita", ...tags],
       bodyText: normalizeBody(item.body),
+      score: toScore(item.stocks_count, "STOCKS"),
     };
   });
 }

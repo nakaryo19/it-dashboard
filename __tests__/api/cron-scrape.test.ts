@@ -339,3 +339,31 @@ describe("GET /api/cron/scrape: 保存の分割と失敗", () => {
     expect((await res.json()).error).toBe("db down");
   });
 });
+
+describe("GET /api/cron/scrape: 評価値", () => {
+  const save = async (extra: object) => {
+    mockScrapeAll.mockResolvedValueOnce({
+      success: ["ZENN"],
+      failed: [],
+      articles: [{ ...MOCK_ARTICLE, ...extra }],
+    } as ScrapeResult);
+    mockUpsert.mockResolvedValueOnce({});
+    await GET(request("Bearer test-secret"));
+    return mockUpsert.mock.calls[0][0];
+  };
+
+  test("値と単位を組で、新規と更新の両方に入れる", async () => {
+    const arg = await save({ score: { value: 0, unit: "STOCKS" } });
+
+    const columns = { sourceScore: 0, scoreUnit: "STOCKS" };
+    expect(arg.create).toMatchObject(columns);
+    expect(arg.update).toMatchObject(columns);
+  });
+
+  test("取れないときは更新に含めず、保存済みの値を残す", async () => {
+    const arg = await save({});
+
+    expect(arg.update).not.toHaveProperty("sourceScore");
+    expect(arg.update).not.toHaveProperty("scoreUnit");
+  });
+});

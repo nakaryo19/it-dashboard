@@ -1,4 +1,5 @@
 import { fetchWithTimeout } from "./fetch";
+import { toScore } from "./score";
 import type { ScrapedArticle } from "./types";
 
 const HN_BASE = "https://hacker-news.firebaseio.com/v0";
@@ -9,7 +10,7 @@ interface HNItem {
   title: string;
   url?: string;
   time: number;
-  score: number;
+  score?: unknown;
   type: string;
 }
 
@@ -51,5 +52,6 @@ export async function scrapeHackerNews(): Promise<ScrapedArticle[]> {
       url: item.url!,
       publishedAt: item.time ? new Date(item.time * 1000) : null,
       tags: [],
+      score: toScore(item.score, "POINTS"),
     }));
 }

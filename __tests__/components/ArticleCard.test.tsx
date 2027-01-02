@@ -68,3 +68,29 @@ test("該当がない記事には出さない", () => {
   renderCard({ sourceType: "JPCERT", watchTerms: [] });
   expect(screen.queryByTestId("watch-terms")).toBeNull();
 });
+
+describe("評価値", () => {
+  const score = () => screen.queryByTestId("source-score")?.textContent;
+
+  test.each([
+    ["LIKES", 42, "いいね 42"],
+    ["STOCKS", 12, "ストック 12"],
+    ["POINTS", 75, "75 points"],
+    ["STARS_TODAY", 1564, "★ +1,564/日"],
+  ] as const)("%s は単位に応じて表示する", (scoreUnit, sourceScore, text) => {
+    // 分野には複数の情報源が混ざるので、sourceType ではなく単位で決まる
+    renderCard({ sourceType: "AI_LLM", scoreUnit, sourceScore });
+
+    expect(score()).toBe(text);
+  });
+
+  test("0 なら表示しない", () => {
+    renderCard({ scoreUnit: "STOCKS", sourceScore: 0 });
+    expect(score()).toBeUndefined();
+  });
+
+  test("値がなければ表示しない", () => {
+    renderCard({ scoreUnit: null, sourceScore: null });
+    expect(score()).toBeUndefined();
+  });
+});

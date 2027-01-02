@@ -175,3 +175,37 @@ describe("scrapeGitHubTrending", () => {
     });
   });
 });
+
+describe("評価値: 今日のスター増加数", () => {
+  const row = (repo: string, stars = "") => `
+  <article class="Box-row">
+    <h2><a href="/${repo}">${repo}</a></h2>
+    <a href="/${repo}/stargazers">365,026</a>
+    <span class="float-sm-right">
+      <svg></svg>
+      ${stars}
+    </span>
+  </article>`;
+
+  test("桁区切りと単数形を読み、総スター数とは取り違えない", async () => {
+    mockFetchHtml(row("a/a", "1,564 stars today") + row("b/b", "1 star today"));
+
+    const articles = await scrapeGitHubTrending();
+
+    expect(articles.map((a) => a.score)).toEqual([
+      { value: 1564, unit: "STARS_TODAY" },
+      { value: 1, unit: "STARS_TODAY" },
+    ]);
+  });
+
+  test("表記がなくなっても記事を返し、ログに残す", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockFetchHtml(row("a/a"));
+
+    const articles = await scrapeGitHubTrending();
+
+    expect(articles).toHaveLength(1);
+    expect(articles[0].score).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});

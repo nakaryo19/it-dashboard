@@ -23,6 +23,18 @@ enum SourceType {
   AI_DEVTOOLS
 }
 
+/// 評価値の単位。
+enum ScoreUnit {
+  /// Zenn のいいね
+  LIKES
+  /// Qiita のストック
+  STOCKS
+  /// Hacker News のポイント
+  POINTS
+  /// GitHub Trending の今日のスター増加数
+  STARS_TODAY
+}
+
 /// 記事取得の実行結果。画面の「最終取得」に使う。
 model ScrapeRun {
   id        String   @id @default(cuid())
@@ -54,6 +66,11 @@ model Article {
 
   /// ウォッチリストに該当した名前。脆弱性ジャンルの記事だけに入る。
   watchTerms  String[] @default([])
+
+  /// 最後に取得できた評価値。取れないソースでは NULL。
+  sourceScore Int?
+  /// sourceScore の単位。分野には複数の情報源が混ざるため、sourceType からは決まらない。
+  scoreUnit   ScoreUnit?
 
   /// Qiita API v2 の body など、規約上取得が許容される本文。取得できないソースでは NULL。
   bodyText       String?

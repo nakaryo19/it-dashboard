@@ -146,3 +146,21 @@ describe("scrapeHackerNews: 個別の記事の失敗", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+test("評価値: ポイントを入れ、なければ記事だけを返す", async () => {
+  const item = { id: 1, type: "story", title: "a", time: 1 };
+  jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+    const url = input.toString();
+    if (url.includes("topstories")) return Response.json([1, 2]);
+    return url.includes("item/1.")
+      ? Response.json({ ...item, url: "https://x.test/1", score: 75 })
+      : Response.json({ ...item, url: "https://x.test/2" });
+  });
+
+  const articles = await scrapeHackerNews();
+
+  expect(articles.map((a) => a.score)).toEqual([
+    { value: 75, unit: "POINTS" },
+    undefined,
+  ]);
+});

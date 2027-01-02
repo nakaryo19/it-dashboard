@@ -66,6 +66,11 @@ function saveFailures(
   }));
 }
 
+/** 評価値の列。取れなかった場合は空にして、保存済みの値を残す。 */
+function scoreColumns({ score }: ScrapedArticle) {
+  return score ? { sourceScore: score.value, scoreUnit: score.unit } : {};
+}
+
 export async function runScrape() {
   const { success, failed, articles } = await scrapeAll();
 
@@ -82,6 +87,7 @@ export async function runScrape() {
         publishedAt: article.publishedAt,
         tags: article.tags,
         bodyText: article.bodyText ?? null,
+        ...scoreColumns(article),
         firstSeenAt: now,
         lastSeenAt: now,
         sortAt: article.publishedAt ?? now,
@@ -97,6 +103,7 @@ export async function runScrape() {
         ...(article.bodyText !== undefined
           ? { bodyText: article.bodyText }
           : {}),
+        ...scoreColumns(article),
       },
     })
   );
